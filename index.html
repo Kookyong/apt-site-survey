@@ -1,0 +1,3215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="아파트현장실사" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>아파트 공사 현장실사 프로그램</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (XLSX Export) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- html2canvas (전체 양식+필기 PNG 이미지 캡처) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Tesseract.js (한/영/숫자 손글씨 OCR 엔진) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Tailwind 폰트 패밀리 설정
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 모바일/태블릿 가로 스크롤 부드럽게 처리 */
+    .table-scroll-wrap {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+    }
+
+    /* 아이패드(Apple Pencil) & 안드로이드(S펜/터치) 필기 오버레이 스타일 */
+    .pen-canvas {
+      touch-action: pan-x pan-y pinch-zoom;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .pen-canvas.allow-touch-draw {
+      touch-action: none;
+    }
+    #overlayPenCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 25;
+      pointer-events: none;
+      transition: background-color 0.2s ease;
+    }
+    #overlayPenCanvas.pen-active {
+      pointer-events: auto;
+      cursor: crosshair;
+      box-shadow: inset 0 0 0 3px rgba(37, 99, 235, 0.35);
+      border-radius: 0.75rem;
+    }
+
+    /* 엑셀 스타일 실사 테이블 */
+    .excel-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .excel-table th,
+    .excel-table td {
+      border: 1px solid #64748b;
+      padding: 6px 7px;
+      font-size: 0.85rem;
+      vertical-align: middle;
+      word-break: keep-all;
+    }
+    .excel-th {
+      background-color: #e2e8f0;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+    }
+    .excel-sub-th {
+      background-color: #f8fafc;
+      font-weight: 700;
+      color: #334155;
+      text-align: center;
+    }
+    .excel-input {
+      width: 100%;
+      background-color: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 6px 8px;
+      min-height: 40px;
+      font-size: 16px; /* iOS Safari / Android 포커스 시 자동 화면 확대 방지 */
+      line-height: 1.3;
+      color: #0f172a;
+      transition: all 0.15s ease;
+    }
+    @media (min-width: 1024px) {
+      .excel-input {
+        font-size: 0.88rem;
+        min-height: 36px;
+        padding: 5px 7px;
+      }
+    }
+    .excel-input:hover {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .excel-input:focus {
+      outline: none;
+      background-color: #ffffff;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+    }
+    .excel-input-center {
+      text-align: center;
+    }
+
+    /* 필터 드롭다운 버튼 스타일 */
+    .filter-trigger-btn {
+      width: 100%;
+      min-height: 42px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    @media (min-width: 1024px) {
+      .filter-trigger-btn {
+        min-height: 36px;
+        padding: 4px 8px;
+      }
+    }
+    .filter-trigger-btn:hover {
+      border-color: #3b82f6;
+      background-color: #f8fafc;
+    }
+
+    /* 날짜 입력칸 & 캘린더 피커 버튼 */
+    .date-picker-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .date-picker-trigger {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background-color: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      cursor: pointer;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: all 0.15s ease;
+    }
+    @media (min-width: 1024px) {
+      .date-picker-trigger {
+        width: 30px;
+        height: 30px;
+      }
+    }
+    .date-picker-trigger:hover {
+      background-color: #dbeafe;
+      border-color: #60a5fa;
+    }
+    .date-picker-trigger input[type="date"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* A4 인쇄 전용 스타일 */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 7mm;
+      }
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        font-size: 9pt !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      #overlayPenCanvas {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+      .excel-table th,
+      .excel-table td {
+        border: 1px solid #000000 !important;
+        padding: 3px 4px !important;
+        font-size: 8pt !important;
+      }
+      .excel-th {
+        background-color: #e5e7eb !important;
+        color: #000000 !important;
+      }
+      .excel-sub-th {
+        background-color: #f3f4f6 !important;
+        color: #000000 !important;
+      }
+      .excel-input {
+        border: none !important;
+        padding: 1px 2px !important;
+        font-size: 8pt !important;
+        min-height: auto !important;
+        color: #000000 !important;
+      }
+      .filter-trigger-btn {
+        border: none !important;
+        background: transparent !important;
+        padding: 1px 2px !important;
+        min-height: auto !important;
+      }
+      input::placeholder,
+      textarea::placeholder {
+        color: transparent !important;
+      }
+      .sketch-print-block,
+      .photo-grid-print {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 고정 툴바 -->
+  <header class="no-print sticky top-0 z-40 bg-slate-900 text-white shadow-md" style="padding-top: env(safe-area-inset-top, 0px);">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 타이틀 & 상태 -->
+      <div class="flex items-center gap-2.5">
+        <div class="bg-blue-600 p-2 rounded-lg flex items-center justify-center">
+          <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight">아파트 공사 현장실사 프로그램</h1>
+            <span id="saveStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
+              자동저장됨
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden lg:block">웹(PC) · 안드로이드 · 아이패드(Apple Pencil/S펜) 겸용 현장실사 및 OCR 텍스트 변환</p>
+        </div>
+      </div>
+
+      <!-- [키보드 입력] / [펜필기 모드] 전환 스위치 -->
+      <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 shadow-inner">
+        <button type="button" id="btnKeyboardMode" onclick="setInteractionMode('keyboard')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs">
+          <i data-lucide="keyboard" class="w-4 h-4"></i>
+          <span>키보드 입력</span>
+        </button>
+        <button type="button" id="btnPenMode" onclick="setInteractionMode('pen')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">
+          <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400"></i>
+          <span>펜필기 모드</span>
+        </button>
+      </div>
+
+      <!-- 현장 목록 / 저장 / 신규 -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="openHistoryModal()" class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 transition">
+          <i data-lucide="folder-open" class="w-4 h-4 text-amber-400"></i>
+          <span>실사목록 (<span id="savedCount">0</span>)</span>
+        </button>
+
+        <button type="button" onclick="saveCurrentSurveyToList()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>목록에 저장</span>
+        </button>
+
+        <button type="button" onclick="confirmNewForm()" class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700 transition" title="새 아파트 양식 작성">
+          <i data-lucide="file-plus" class="w-4 h-4 text-emerald-400"></i>
+          <span class="hidden md:inline">신규작성</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Apple Pencil 필기 전용 도구 바 -->
+    <div id="penToolbar" class="bg-slate-800 border-t border-slate-700">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <span class="text-[11px] font-bold text-slate-400 mr-0.5 hidden sm:inline">펜 도구:</span>
+          <button type="button" onclick="selectPenTool('pen', '#111827')" data-pen-btn="black" class="pen-tool-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-700 ring-2 ring-blue-400 text-white text-xs font-semibold">
+            <span class="w-3.5 h-3.5 rounded-full bg-slate-950 border border-slate-400"></span>
+            <span>검정</span>
+          </button>
+          <button type="button" onclick="selectPenTool('pen', '#1d4ed8')" data-pen-btn="blue" class="pen-tool-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+            <span class="w-3.5 h-3.5 rounded-full bg-blue-600 border border-blue-300"></span>
+            <span>파랑</span>
+          </button>
+          <button type="button" onclick="selectPenTool('pen', '#dc2626')" data-pen-btn="red" class="pen-tool-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+            <span class="w-3.5 h-3.5 rounded-full bg-red-600 border border-red-300"></span>
+            <span>빨강</span>
+          </button>
+          <button type="button" onclick="selectPenTool('highlighter', 'rgba(250, 204, 21, 0.38)')" data-pen-btn="highlighter" class="pen-tool-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-700 text-amber-300 text-xs font-semibold">
+            <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
+            <span>형광펜</span>
+          </button>
+          <button type="button" onclick="selectPenTool('eraser', 'eraser')" data-pen-btn="eraser" class="pen-tool-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+            <i data-lucide="eraser" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span>지우개</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-slate-900/70 px-2 py-1 rounded-lg border border-slate-700">
+          <span class="text-[11px] text-slate-400 mr-1">굵기:</span>
+          <button type="button" onclick="selectPenWidth(1.5)" data-width-btn="1.5" class="pen-width-btn px-2 py-1 rounded text-xs font-semibold bg-blue-600 text-white">세필</button>
+          <button type="button" onclick="selectPenWidth(2.5)" data-width-btn="2.5" class="pen-width-btn px-2 py-1 rounded text-xs font-semibold text-slate-300 hover:bg-slate-800">보통</button>
+          <button type="button" onclick="selectPenWidth(4.5)" data-width-btn="4.5" class="pen-width-btn px-2 py-1 rounded text-xs font-semibold text-slate-300 hover:bg-slate-800">굵게</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none">
+            <input type="checkbox" id="allowTouchDrawChk" onchange="toggleTouchDrawPermission(this.checked)" class="rounded border-slate-500 text-blue-500 focus:ring-blue-500 w-3.5 h-3.5" />
+            <span>손가락 필기 허용</span>
+          </label>
+
+          <button type="button" onclick="undoOverlayStroke()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">
+            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            <span>실행취소</span>
+          </button>
+
+          <button type="button" onclick="confirmClearOverlayCanvas()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/40 text-xs font-semibold transition">
+            <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+            <span>필기지움</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 서브 유틸리티 바 (OCR 텍스트화 / 카톡 요약 / 이미지 / 엑셀 / 백업 / 인쇄) -->
+    <div class="bg-slate-950/75 border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-slate-300">
+          <span id="modeHintText" class="inline-flex items-center gap-1 text-blue-300 font-medium">
+            <i data-lucide="info" class="w-3.5 h-3.5"></i> 현재 [키보드 입력] 모드 · 약도/서명란은 언제든 펜필기 가능
+          </span>
+          <span class="text-slate-600 hidden sm:inline">|</span>
+          <span id="lastSavedTime" class="text-slate-400 hidden sm:inline">마지막 저장: 방금 전</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="openOcrDrawer()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-300 font-bold shadow-xs transition">
+            <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>
+            <span>펜글씨 텍스트화(OCR)</span>
+          </button>
+
+          <button type="button" onclick="copySummaryToClipboard()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-medium transition">
+            <i data-lucide="message-square-share" class="w-3.5 h-3.5"></i>
+            <span>카톡 요약복사</span>
+          </button>
+
+          <button type="button" onclick="exportAsPNG()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 font-semibold transition">
+            <i data-lucide="image-down" class="w-3.5 h-3.5"></i>
+            <span>PNG 저장</span>
+          </button>
+
+          <button type="button" onclick="exportToExcel()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 font-medium transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span>엑셀(.xlsx)</span>
+          </button>
+
+          <button type="button" onclick="exportToCSV()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-600/25 hover:bg-teal-600/40 text-teal-300 border border-teal-500/40 font-medium transition hidden lg:flex">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>CSV</span>
+          </button>
+
+          <button type="button" onclick="exportToJSON()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium transition hidden lg:flex">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>백업</span>
+          </button>
+
+          <label class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium transition cursor-pointer hidden lg:flex">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>복원</span>
+            <input type="file" accept=".json" onchange="importFromJSON(event)" class="hidden" />
+          </label>
+
+          <button type="button" onclick="window.print()" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white text-slate-900 hover:bg-slate-100 font-bold shadow-sm transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>A4 인쇄 / PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 실사 양식 영역 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-6 py-4 sm:py-6 print-container">
+    <div id="surveyDocumentWrapper" class="relative bg-white rounded-xl shadow-lg border border-slate-300 p-3 sm:p-6 print-container">
+      
+      <!-- 양식 전체 위 Apple Pencil 직접 필기 투명 오버레이 Canvas -->
+      <canvas id="overlayPenCanvas" class="pen-canvas"></canvas>
+
+      <!-- 문서 상단 타이틀 및 메타 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b-2 border-slate-900 pb-3 mb-4 gap-2">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">아파트 공사 현장실사 보고서</h2>
+          <p class="text-xs text-slate-500 mt-0.5 no-print">드롭다운 필터 및 캘린더 선택, Apple Pencil 필기·텍스트 변환을 모두 지원합니다.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-300">
+            <span class="font-bold text-slate-700">실사일:</span>
+            <input type="text" id="surveyDateInput" data-field="surveyDate" placeholder="YYYY-MM-DD" class="bg-transparent font-semibold text-slate-900 w-24 text-center focus:outline-none" />
+            <label class="date-picker-trigger !w-6 !h-6 no-print" title="실사일 달력 선택">
+              <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+              <input type="date" onchange="applyNativeDateToField('surveyDate', this.value)" />
+            </label>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-300">
+            <span class="font-bold text-slate-700">실사자:</span>
+            <input type="text" data-field="surveyorName" placeholder="성명 입력" class="bg-transparent font-semibold text-slate-900 w-20 text-center focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================================================
+           SECTION 1: 아파트 공사 현장실사 메인 테이블 (1~10행)
+      ========================================================= -->
+      <section class="mb-5">
+        <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1.5 lg:hidden no-print">
+          <span class="inline-flex items-center gap-1 font-medium text-blue-700">
+            <i data-lucide="move-horizontal" class="w-3.5 h-3.5"></i> 표를 좌우로 밀어서 전체 항목을 확인하세요
+          </span>
+          <span>터치/펜 입력 지원</span>
+        </div>
+        <div class="overflow-x-auto table-scroll-wrap rounded-lg">
+          <table class="excel-table min-w-[820px]">
+            <colgroup>
+              <col style="width: 11%;" />
+              <col style="width: 14%;" />
+              <col style="width: 11%;" />
+              <col style="width: 14%;" />
+              <col style="width: 11%;" />
+              <col style="width: 13%;" />
+              <col style="width: 12%;" />
+              <col style="width: 14%;" />
+            </colgroup>
+            <tbody>
+              <!-- 1행: 아파트명 | 신축/미인입 | 건설사 및 관리사무소 | 성명 | 연락처 -->
+              <tr>
+                <th class="excel-th">아파트명</th>
+                <td colspan="2">
+                  <input type="text" data-field="aptName" placeholder="예: 테스트아파트" class="excel-input font-bold text-slate-900" />
+                </td>
+                <td>
+                  <div class="filter-dropdown" data-filter-group="projectType" data-mode="single" data-options="신축,미인입" data-placeholder="신축 / 미인입"></div>
+                </td>
+                <th colspan="2" class="excel-th">건설사 및 관리사무소</th>
+                <td>
+                  <input type="text" data-field="builderManagerName" placeholder="담당자 성명" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <td>
+                  <input type="tel" data-field="builderManagerPhone" oninput="this.value = formatPhoneNumber(this.value)" placeholder="010-0000-0000" class="excel-input excel-input-center font-medium" />
+                </td>
+              </tr>
+
+              <!-- 2행: 주소 | 시.군.구 | 동.읍.면 | 상세번지 | 담당자 | 성명 | 연락처 -->
+              <tr>
+                <th class="excel-th">주 소</th>
+                <td>
+                  <div class="filter-dropdown" data-filter-group="addressSigungu" data-mode="single" data-options="서울시 강남구,서울시 서초구,서울시 구로구,서울시 금천구,경기도 광명시,강원도 원주시" data-allow-custom="true" data-placeholder="시.군.구 선택"></div>
+                </td>
+                <td>
+                  <div class="filter-dropdown" data-filter-group="addressDongEupMyeon" data-mode="single" data-allow-custom="true" data-placeholder="동.읍.면 선택"></div>
+                </td>
+                <td colspan="2">
+                  <input type="text" data-field="addressDetail" placeholder="상세 주소 / 번지 (예: 514번지)" class="excel-input font-medium" />
+                </td>
+                <th class="excel-th">담당자</th>
+                <td>
+                  <input type="text" data-field="siteContactName" placeholder="현장 담당자" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <td>
+                  <input type="tel" data-field="siteContactPhone" oninput="this.value = formatPhoneNumber(this.value)" placeholder="010-0000-0000" class="excel-input excel-input-center font-medium" />
+                </td>
+              </tr>
+
+              <!-- 3행: 정보통신등급 | 1등급,특등급 | 건설사MOFD | 싱글,멀티 / SC/LC / 코어 1~10 -->
+              <tr>
+                <th class="excel-th">정보통신등급</th>
+                <td>
+                  <div class="filter-dropdown" data-filter-group="telecomGrade" data-mode="single" data-options="1등급,특등급" data-placeholder="등급 선택"></div>
+                </td>
+                <th class="excel-th">건설사MOFD</th>
+                <td colspan="5">
+                  <div class="grid grid-cols-3 gap-1.5">
+                    <div class="filter-dropdown" data-filter-group="mofdFiberMode" data-mode="multi" data-options="싱글,멀티" data-placeholder="싱글/멀티"></div>
+                    <div class="filter-dropdown" data-filter-group="mofdConnector" data-mode="multi" data-options="SC,LC" data-placeholder="SC/LC"></div>
+                    <div class="filter-dropdown" data-filter-group="mofdCores" data-mode="multi" data-options="1,2,3,4,5,6,7,8,9,10" data-allow-custom="true" data-placeholder="코어 (1~10)"></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- 4행: 건물정보 -->
+              <tr>
+                <th class="excel-th">건물정보</th>
+                <td>
+                  <input type="number" data-field="bldgDongCount" placeholder="0" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <th class="excel-sub-th">동</th>
+                <td>
+                  <input type="number" id="bldgFloorCountInput" data-field="bldgFloorCount" oninput="syncLineFloorDropdowns()" placeholder="0" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <th class="excel-sub-th">층</th>
+                <td>
+                  <input type="number" data-field="bldgUnitCount" placeholder="0" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <th class="excel-sub-th">세대</th>
+                <td>
+                  <input type="text" data-field="bldgUnitNote" placeholder="비고" class="excel-input text-xs" />
+                </td>
+              </tr>
+
+              <!-- 5행: 주거 (동 옆에 건물정보 층수 기준 층~층 드롭다운) -->
+              <tr>
+                <th class="excel-th">주거</th>
+                <td>
+                  <input type="number" data-field="resSubDongCount" placeholder="0" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <th class="excel-sub-th">동</th>
+                <td colspan="2">
+                  <div class="flex items-center gap-1">
+                    <div class="flex-1 min-w-0 filter-dropdown" data-filter-group="resFloorStart" data-mode="single" data-allow-custom="true" data-placeholder="시작층"></div>
+                    <span class="text-xs font-bold text-slate-700 shrink-0">~</span>
+                    <div class="flex-1 min-w-0 filter-dropdown" data-filter-group="resFloorEnd" data-mode="single" data-allow-custom="true" data-placeholder="끝층"></div>
+                  </div>
+                </td>
+                <th class="excel-sub-th">층</th>
+                <td colspan="2">
+                  <input type="text" data-field="resSubNote" placeholder="주거 층 비고" class="excel-input text-xs" />
+                </td>
+              </tr>
+
+              <!-- 6행: 근생정보 -->
+              <tr>
+                <th class="excel-th">근생정보</th>
+                <td>
+                  <input type="number" data-field="retailDongCount" placeholder="0" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <th class="excel-sub-th">동</th>
+                <td>
+                  <input type="number" id="retailFloorCountInput" data-field="retailFloorCount" oninput="syncRetailFloorDropdowns()" placeholder="0" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <th class="excel-sub-th">층</th>
+                <td>
+                  <input type="number" data-field="retailUnitCount" placeholder="0" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <th class="excel-sub-th">세대</th>
+                <td>
+                  <input type="text" data-field="retailUnitNote" placeholder="비고" class="excel-input text-xs" />
+                </td>
+              </tr>
+
+              <!-- 7행: 근생 (동 옆에 근생정보 층수 기준 층~층 드롭다운) -->
+              <tr>
+                <th class="excel-th">근생</th>
+                <td>
+                  <input type="number" data-field="retailSubDongCount" placeholder="0" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <th class="excel-sub-th">동</th>
+                <td colspan="2">
+                  <div class="flex items-center gap-1">
+                    <div class="flex-1 min-w-0 filter-dropdown" data-filter-group="retailFloorStart" data-mode="single" data-allow-custom="true" data-placeholder="시작층"></div>
+                    <span class="text-xs font-bold text-slate-700 shrink-0">~</span>
+                    <div class="flex-1 min-w-0 filter-dropdown" data-filter-group="retailFloorEnd" data-mode="single" data-allow-custom="true" data-placeholder="끝층"></div>
+                  </div>
+                </td>
+                <th class="excel-sub-th">층</th>
+                <td colspan="2">
+                  <input type="text" data-field="retailSubNote" placeholder="근생 층 비고" class="excel-input text-xs" />
+                </td>
+              </tr>
+
+              <!-- 8행: 준공일 | 입주일 | 입사점 | 방화폼 -->
+              <tr>
+                <th class="excel-th">준공일</th>
+                <td>
+                  <div class="date-picker-box">
+                    <input type="text" data-field="completionDate" placeholder="YYYY-MM-DD" class="excel-input excel-input-center font-medium !pr-1" />
+                    <label class="date-picker-trigger no-print" title="달력에서 준공일 선택">
+                      <i data-lucide="calendar" class="w-4 h-4"></i>
+                      <input type="date" onchange="applyNativeDateToField('completionDate', this.value)" />
+                    </label>
+                  </div>
+                </td>
+
+                <th class="excel-th">입주일</th>
+                <td>
+                  <div class="date-picker-box">
+                    <input type="text" data-field="moveInDate" placeholder="YYYY-MM-DD" class="excel-input excel-input-center font-medium !pr-1" />
+                    <label class="date-picker-trigger no-print" title="달력에서 입주일 선택">
+                      <i data-lucide="calendar" class="w-4 h-4"></i>
+                      <input type="date" onchange="applyNativeDateToField('moveInDate', this.value)" />
+                    </label>
+                  </div>
+                </td>
+
+                <th class="excel-th">입사점</th>
+                <td>
+                  <div class="date-picker-box">
+                    <input type="text" data-field="entryPointDate" placeholder="YYYY-MM-DD" class="excel-input excel-input-center font-medium !pr-1" />
+                    <label class="date-picker-trigger no-print" title="달력에서 입사점 날짜 선택">
+                      <i data-lucide="calendar" class="w-4 h-4"></i>
+                      <input type="date" onchange="applyNativeDateToField('entryPointDate', this.value)" />
+                    </label>
+                  </div>
+                </td>
+
+                <th class="excel-th">방화폼</th>
+                <td>
+                  <div class="date-picker-box">
+                    <input type="text" data-field="fireFoamDate" placeholder="YYYY-MM-DD" class="excel-input excel-input-center font-medium !pr-1" />
+                    <label class="date-picker-trigger no-print" title="달력에서 방화폼 날짜 선택">
+                      <i data-lucide="calendar" class="w-4 h-4"></i>
+                      <input type="date" onchange="applyNativeDateToField('fireFoamDate', this.value)" />
+                    </label>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- 9행: 인입위치 | 동 | 라인 | 층 | 인입장소 | 인입코어 -->
+              <tr>
+                <th class="excel-th">인입위치</th>
+                <td>
+                  <div class="flex items-center gap-1">
+                    <input type="text" data-field="entryDong" placeholder="101" class="excel-input excel-input-center font-bold" />
+                    <span class="text-xs font-bold text-slate-700 shrink-0">동</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex items-center gap-1">
+                    <input type="text" data-field="entryLine" placeholder="1-2" class="excel-input excel-input-center font-semibold" />
+                    <span class="text-xs font-bold text-slate-700 shrink-0">라인</span>
+                  </div>
+                </td>
+                <td>
+                  <input type="text" data-field="entryFloor" placeholder="예: 1층 / B1층" class="excel-input excel-input-center font-semibold" />
+                </td>
+                <td colspan="2">
+                  <div class="filter-dropdown" data-filter-group="entryLocationTypes" data-mode="multi" data-options="관리소,MDF실,지하,방재실,TPS,EPS,통신실,IDF단자함" data-allow-custom="true" data-placeholder="인입장소 선택"></div>
+                </td>
+                <th class="excel-th">인입코어</th>
+                <td>
+                  <div class="space-y-1">
+                    <div class="filter-dropdown" data-filter-group="entryCoreMode" data-mode="single" data-options="단일화,이원화" data-placeholder="단일화/이원화"></div>
+                    <div class="filter-dropdown" data-filter-group="entryCoreCapacity" data-mode="single" data-options="1C,2C,3C,4C,5C,1C+1C,2C+2C,3C+3C,4C+4C,5C+5C" data-allow-custom="true" data-placeholder="코어 수 (1C~5C+5C)"></div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- 10행: 메인RACK | 색상 | 전원 | PM판넬/콘센트 | 분전함/계량기함 -->
+              <tr>
+                <th class="excel-th">메인RACK</th>
+                <td>
+                  <div class="filter-dropdown" data-filter-group="mainRackSpec" data-mode="multi" data-options="700일반,1200일반,1800일반,1800전후타공,2000일반,2000전후타공" data-allow-custom="true" data-placeholder="규격 선택"></div>
+                </td>
+                <td>
+                  <div class="filter-dropdown" data-filter-group="mainRackColor" data-mode="multi" data-options="아이보리,블랙" data-placeholder="색상 선택"></div>
+                </td>
+                <th class="excel-th">전 원</th>
+                <td>
+                  <div class="space-y-1">
+                    <div class="filter-dropdown" data-filter-group="powerSourceLocation" data-mode="single" data-options="MDF,방재실,TPS,EPS,동지하" data-allow-custom="true" data-placeholder="MDF / 방재실 / TPS / EPS / 동지하"></div>
+                    <div class="filter-dropdown" data-filter-group="powerWireSpec" data-mode="single" data-options="4SQ,6SQ" data-allow-custom="true" data-placeholder="규격 (4SQ/6SQ)"></div>
+                  </div>
+                </td>
+                <td colspan="2">
+                  <div class="filter-dropdown" data-filter-group="powerEquipType" data-mode="multi" data-options="PM판넬,콘센트" data-allow-custom="true" data-placeholder="PM판넬 / 콘센트"></div>
+                </td>
+                <td>
+                  <div class="filter-dropdown" data-filter-group="powerPanelType" data-mode="multi" data-options="통합분전함,계량기함" data-allow-custom="true" data-placeholder="분전함 / 계량기함"></div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SECTION 2: 동 / 라인별 EPS · TPS 및 패치판넬 구성
+      ========================================================= -->
+      <section class="mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-extrabold text-slate-900">■ 동 / 라인별 EPS · TPS 및 패치판넬 구성</span>
+            <span class="text-xs text-slate-500 hidden sm:inline">(동별·라인별 실사 내역을 행 단위로 추가/복제할 수 있습니다)</span>
+          </div>
+          <button type="button" onclick="addLineRow()" class="no-print inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>동/라인 행 추가</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto table-scroll-wrap rounded-lg">
+          <table class="excel-table min-w-[820px]">
+            <colgroup>
+              <col style="width: 11%;" />
+              <col style="width: 11%;" />
+              <col style="width: 18%;" />
+              <col style="width: 15%;" />
+              <col style="width: 17%;" />
+              <col style="width: 22%;" />
+              <col class="no-print" style="width: 6%;" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="excel-th">동</th>
+                <th class="excel-th">라인</th>
+                <th class="excel-th">해당 층 (건물층수 연동)</th>
+                <th class="excel-th">함체 (중복선택)</th>
+                <th class="excel-th">구간 (층~층)</th>
+                <th class="excel-th">패치판넬 / 장비 구성</th>
+                <th class="excel-th no-print">관리</th>
+              </tr>
+            </thead>
+            <tbody id="lineTableBody">
+              <!-- JS로 동적 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SECTION 3: 현장 특이사항 및 점검 체크리스트 + 실사자 서명
+      ========================================================= -->
+      <section class="mb-5">
+        <div class="overflow-x-auto table-scroll-wrap rounded-lg">
+          <table class="excel-table min-w-[760px]">
+            <colgroup>
+              <col style="width: 14%;" />
+              <col style="width: 36%;" />
+              <col style="width: 14%;" />
+              <col style="width: 36%;" />
+            </colgroup>
+            <tbody>
+              <tr>
+                <th class="excel-th">출입 비밀번호</th>
+                <td>
+                  <input type="text" data-field="doorPassword" placeholder="공동현관 / MDF실 / 방재실 비번" class="excel-input font-semibold text-blue-700" />
+                </td>
+                <th class="excel-th">안전교육 / 입회</th>
+                <td>
+                  <div class="flex items-center gap-2">
+                    <div class="inline-flex rounded-md border border-slate-300 overflow-hidden text-xs shrink-0">
+                      <label class="px-2.5 py-1.5 cursor-pointer bg-white has-[:checked]:bg-blue-600 has-[:checked]:text-white font-semibold">
+                        <input type="radio" name="safetyEdu" value="필수" data-field="safetyEdu" class="sr-only" /> 필수
+                      </label>
+                      <label class="px-2.5 py-1.5 cursor-pointer bg-white border-l border-slate-300 has-[:checked]:bg-slate-700 has-[:checked]:text-white font-semibold">
+                        <input type="radio" name="safetyEdu" value="불필요" data-field="safetyEdu" class="sr-only" /> 불필요
+                      </label>
+                    </div>
+                    <input type="text" data-field="safetyEduNote" placeholder="교육시간 / 입회 조건 메모" class="excel-input text-xs" />
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th class="excel-th">현장 특이사항<br />및 시공 메모</th>
+                <td colspan="2">
+                  <textarea data-field="extraRemarks" rows="3" placeholder="관로 상태, 코어 천공 필요 여부, 배관 막힘, 동간 관로, 추가 협의 사항 등을 기록하세요." class="excel-input w-full resize-y border border-slate-200 rounded p-2"></textarea>
+                </td>
+                <td>
+                  <div class="flex flex-col justify-between h-full gap-1.5">
+                    <span class="text-xs font-bold text-slate-700">실사자 자필 서명 (Apple Pencil)</span>
+                    <div class="flex items-center gap-2">
+                      <div class="relative flex-1 h-16 border border-slate-300 rounded-lg bg-slate-50 overflow-hidden">
+                        <canvas id="signatureCanvas" class="pen-canvas w-full h-full block cursor-crosshair"></canvas>
+                        <span id="sigPlaceholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-slate-400">서명 입력란</span>
+                      </div>
+                      <button type="button" onclick="clearSignatureCanvas()" class="no-print p-2 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 transition" title="서명 지우기">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SECTION 4: 현장 인입 경로 / MDF · EPS · TPS 배치 약도 스케치
+      ========================================================= -->
+      <section class="mb-5 border-t-2 border-slate-900 pt-3 sketch-print-block">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i>
+              <span>현장 인입 관로 / 메인RACK · EPS · TPS 배치 약도 스케치</span>
+            </h3>
+            <p class="text-xs text-slate-500 no-print">키보드 입력 모드에서도 이 영역은 Apple Pencil로 언제든 배관 경로와 단자함 배치를 스케치할 수 있습니다.</p>
+          </div>
+          <div class="no-print flex items-center gap-1.5">
+            <button type="button" onclick="toggleSketchGrid()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold">
+              <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+              <span>모눈배경</span>
+            </button>
+            <button type="button" onclick="undoSketchStroke()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold">
+              <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+              <span>실행취소</span>
+            </button>
+            <button type="button" onclick="confirmClearSketchCanvas()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>약도 지우기</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="sketchContainer" class="relative w-full h-56 sm:h-72 border-2 border-slate-400 rounded-xl bg-white overflow-hidden shadow-inner" style="background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px;">
+          <canvas id="sketchCanvas" class="pen-canvas w-full h-full block cursor-crosshair"></canvas>
+          <span id="sketchPlaceholder" class="pointer-events-none absolute bottom-2.5 right-3 text-xs text-slate-400 font-medium">
+            Apple Pencil로 인입 관로 · 메인RACK · 동별 EPS/TPS 위치 약도를 그리세요
+          </span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SECTION 5: 현장 사진 첨부 및 위치/층 라벨
+      ========================================================= -->
+      <section class="border-t-2 border-slate-900 pt-3 photo-grid-print">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="camera" class="w-4 h-4 text-blue-600"></i>
+              <span>현장 사진 첨부 (MDF실 / 메인RACK / EPS·TPS / 인입구 등)</span>
+            </h3>
+            <p class="text-xs text-slate-500 no-print">안드로이드/아이패드 카메라 촬영 또는 앨범에서 현장 사진을 등록하세요.</p>
+          </div>
+          <div class="no-print flex items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer shadow-sm transition sm:hidden">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>카메라 촬영</span>
+              <input type="file" accept="image/*" capture="environment" onchange="handlePhotoUpload(event)" class="hidden" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer shadow-sm transition">
+              <i data-lucide="image-plus" class="w-4 h-4 text-blue-400"></i>
+              <span>현장 사진 추가</span>
+              <input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div id="photoGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+
+        <div id="emptyPhotoState" class="no-print border-2 border-dashed border-slate-300 rounded-xl p-6 text-center text-slate-400">
+          <i data-lucide="images" class="w-8 h-8 mx-auto mb-1.5 text-slate-300"></i>
+          <p class="text-xs sm:text-sm font-medium">첨부된 현장 사진이 없습니다.</p>
+          <p class="text-xs mt-0.5">카메라 촬영 또는 현장 사진 추가 버튼을 눌러 사진을 등록하세요.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- DRAWER: 펜글씨 텍스트화 (OCR & 양식 칸 반영) -->
+  <div id="ocrDrawer" class="no-print fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex justify-end">
+    <div class="bg-white w-full max-w-2xl h-full shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300">
+            <i data-lucide="scan-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base">펜글씨 텍스트화 (OCR 손글씨 인식)</h3>
+            <p class="text-xs text-slate-400">필기/약도 영역 추출 · 한/영/숫자 인식 · 양식 칸 자동 반영</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeOcrDrawer()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">1. 인식할 필기 레이어 선택</span>
+            <span id="ocrEngineBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold">
+              엔진 준비 완료 (Tesseract OCR + 획 폴백)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-300 bg-white cursor-pointer has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/60">
+              <input type="radio" name="ocrTargetSource" value="overlay" checked class="text-blue-600" onchange="refreshOcrPreview()" />
+              <div>
+                <div class="font-bold text-slate-800">양식 위 필기</div>
+                <div class="text-[11px] text-slate-500">오버레이 펜글씨</div>
+              </div>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-300 bg-white cursor-pointer has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/60">
+              <input type="radio" name="ocrTargetSource" value="sketch" class="text-blue-600" onchange="refreshOcrPreview()" />
+              <div>
+                <div class="font-bold text-slate-800">약도 스케치 패드</div>
+                <div class="text-[11px] text-slate-500">배관/랙 약도 메모</div>
+              </div>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-300 bg-white cursor-pointer has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/60">
+              <input type="radio" name="ocrTargetSource" value="signature" class="text-blue-600" onchange="refreshOcrPreview()" />
+              <div>
+                <div class="font-bold text-slate-800">실사자 서명 패드</div>
+                <div class="text-[11px] text-slate-500">서명/성명 확인</div>
+              </div>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div class="border border-slate-300 rounded-lg bg-white p-2 flex flex-col items-center justify-center min-h-[110px]">
+              <span class="text-[11px] text-slate-400 mb-1 self-start">전처리 고대비 이미지 미리보기</span>
+              <img id="ocrProcessedPreviewImg" alt="OCR 전처리" class="max-h-24 object-contain hidden" />
+              <span id="ocrPreviewEmptyText" class="text-xs text-slate-400 py-4">선택된 영역에 필기 획이 없습니다.</span>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs text-slate-600">
+                <span>인식 언어:</span>
+                <select id="ocrLangSelect" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold bg-white">
+                  <option value="kor+eng" selected>한국어 + 영어/숫자 (kor+eng)</option>
+                  <option value="eng">영어 / 숫자 전용 (eng)</option>
+                  <option value="kor">한국어 전용 (kor)</option>
+                </select>
+              </div>
+              <button type="button" id="btnRunOcr" onclick="runHandwritingOCR()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>손글씨 텍스트 변환 실행</span>
+              </button>
+              <div id="ocrProgressWrap" class="hidden space-y-1">
+                <div class="flex justify-between text-[11px] text-slate-600 font-medium">
+                  <span id="ocrProgressLabel">인식 준비 중...</span>
+                  <span id="ocrProgressPercent">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="ocrProgressBar" class="h-full bg-blue-600 transition-all duration-200" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="ocrRecognizedText" class="text-xs font-bold text-slate-800">2. 변환된 텍스트 검토 및 수정</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="copyOcrText()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700">텍스트 복사</button>
+              <button type="button" onclick="document.getElementById('ocrRecognizedText').value = ''" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-300 text-xs font-semibold text-rose-600">지우기</button>
+            </div>
+          </div>
+          <textarea id="ocrRecognizedText" rows="5" placeholder="인식된 텍스트가 표시됩니다. 예) 아파트명: 테스트아파트, 상세주소: 514번지, 인입동: 101" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 focus:outline-none focus:border-blue-600"></textarea>
+        </div>
+
+        <div class="bg-blue-50/50 border border-blue-200 rounded-xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900">3. 양식 입력칸에 반영</h4>
+              <p class="text-[11px] text-slate-600">키워드 자동 매핑 또는 원하는 양식 칸을 선택해 즉시 입력</p>
+            </div>
+            <button type="button" onclick="autoMapOcrTextToForm()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition">
+              키워드 자동 칸 채우기
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-blue-200/80">
+            <select id="ocrTargetFieldSelect" class="flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800">
+              <option value="extraRemarks">현장 특이사항 및 시공 메모</option>
+              <option value="aptName">아파트명</option>
+              <option value="builderManagerName">건설사/관리소 담당자</option>
+              <option value="builderManagerPhone">건설사/관리소 연락처</option>
+              <option value="addressDetail">주소 (상세번지)</option>
+              <option value="siteContactName">현장 담당자</option>
+              <option value="siteContactPhone">현장 담당자 연락처</option>
+              <option value="bldgUnitCount">건물 총 세대수</option>
+              <option value="entryDong">인입위치 동</option>
+              <option value="entryLine">인입위치 라인</option>
+              <option value="entryFloor">인입위치 층</option>
+              <option value="doorPassword">출입 비밀번호</option>
+              <option value="surveyorName">실사자 성명</option>
+            </select>
+            <button type="button" onclick="applyOcrTextToSingleField('overwrite')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">덮어쓰기</button>
+            <button type="button" onclick="applyOcrTextToSingleField('append')" class="px-3 py-2 rounded-lg bg-white hover:bg-slate-100 text-blue-700 border border-blue-300 text-xs font-bold">뒤에 추가</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+        <span>변환된 텍스트는 자동 저장됩니다.</span>
+        <button type="button" onclick="closeOcrDrawer()" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-semibold hover:bg-slate-700">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 저장된 아파트 실사 목록 -->
+  <div id="historyModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300">
+            <i data-lucide="list-checks" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base">저장된 아파트 현장실사 리스트 관리</h3>
+            <p class="text-xs text-slate-400">저장된 현장을 검색·정렬·불러오기·복제 및 일괄 엑셀 내보내기 할 수 있습니다.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportAllListToExcel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span>전체 목록 엑셀(.xlsx)</span>
+          </button>
+          <button type="button" onclick="closeHistoryModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 검색 / 필터 / 정렬 컨트롤 바 -->
+      <div class="px-4 py-3 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+          <div class="relative flex-1 min-w-[180px] max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="historySearchInput" oninput="renderHistoryList()" placeholder="아파트명, 주소, 실사자 검색..." class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium focus:outline-none focus:border-blue-500" />
+          </div>
+          <select id="historyTypeFilter" onchange="renderHistoryList()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">
+            <option value="ALL">구분: 전체</option>
+            <option value="신축">구분: 신축</option>
+            <option value="미인입">구분: 미인입</option>
+          </select>
+          <select id="historySortSelect" onchange="renderHistoryList()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">
+            <option value="recent">정렬: 최근 저장순</option>
+            <option value="dateDesc">정렬: 실사일 최신순</option>
+            <option value="nameAsc">정렬: 아파트명 가나다순</option>
+          </select>
+        </div>
+        <div class="text-xs font-bold text-slate-600">
+          조회 결과: <span id="historyFilteredCount" class="text-blue-600">0</span>건
+        </div>
+      </div>
+
+      <!-- 리스트 테이블 컨테이너 -->
+      <div class="p-4 overflow-auto flex-1" id="historyListContainer"></div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>항목을 클릭하여 불러오거나 복제·삭제할 수 있습니다.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="confirmNewForm(); closeHistoryModal();" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold">
+            + 새 현장 작성
+          </button>
+          <button type="button" onclick="closeHistoryModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-semibold hover:bg-slate-700">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 확인 다이얼로그 -->
+  <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5">
+      <h4 id="confirmTitle" class="font-bold text-base text-slate-900 mb-1.5">확인</h4>
+      <p id="confirmMessage" class="text-sm text-slate-600 mb-5 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold">취소</button>
+        <button type="button" id="confirmOkBtn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================
+    // 전역 상태 및 스토리지 상수
+    // =========================================================
+    const STORAGE_CURRENT_KEY = 'apt_site_survey_current_v1';
+    const STORAGE_LIST_KEY = 'apt_site_survey_list_v1';
+
+    let currentSurveyId = null;
+    let lineRows = [];
+    let attachedPhotos = [];
+
+    // Apple Pencil 필기 상태
+    let interactionMode = 'keyboard';
+    let currentPenMode = 'pen';
+    let currentPenColor = '#111827';
+    let currentPenWidth = 1.5;
+    let allowTouchDraw = false;
+
+    let overlayPad = null;
+    let sketchPad = null;
+    let signaturePad = null;
+    let sketchGridEnabled = true;
+    let lastPreprocessedCanvas = null;
+
+    // 시.군.구별 전체 동.읍.면 데이터 맵
+    const REGION_DONG_MAP = {
+      '서울시 강남구': [
+        '개포1동', '개포2동', '개포3동', '개포4동', '개포동',
+        '논현1동', '논현2동', '논현동',
+        '대치1동', '대치2동', '대치4동', '대치동',
+        '도곡1동', '도곡2동', '도곡동',
+        '삼성1동', '삼성2동', '삼성동',
+        '세곡동', '수서동', '신사동', '압구정동',
+        '역삼1동', '역삼2동', '역삼동',
+        '율현동', '일원1동', '일원본동', '일원동',
+        '자곡동', '청담동'
+      ],
+      '서울시 서초구': [
+        '내곡동',
+        '반포1동', '반포2동', '반포3동', '반포4동', '반포본동', '반포동',
+        '방배1동', '방배2동', '방배3동', '방배4동', '방배본동', '방배동',
+        '서초1동', '서초2동', '서초3동', '서초4동', '서초동',
+        '신원동', '양재1동', '양재2동', '양재동',
+        '염곡동', '우면동', '원지동', '잠원동'
+      ],
+      '서울시 구로구': [
+        '가리봉동', '개봉1동', '개봉2동', '개봉3동', '개봉동',
+        '고척1동', '고척2동', '고척동',
+        '구로1동', '구로2동', '구로3동', '구로4동', '구로5동', '구로동',
+        '궁동', '신도림동',
+        '오류1동', '오류2동', '오류동',
+        '온수동', '천왕동', '항동'
+      ],
+      '서울시 금천구': [
+        '가산동',
+        '독산1동', '독산2동', '독산3동', '독산4동', '독산동',
+        '시흥1동', '시흥2동', '시흥3동', '시흥4동', '시흥5동', '시흥동'
+      ],
+      '경기도 광명시': [
+        '가학동', '광명1동', '광명2동', '광명3동', '광명4동', '광명5동', '광명6동', '광명7동', '광명동',
+        '노온사동', '소하1동', '소하2동', '소하동',
+        '옥길동', '일직동',
+        '철산1동', '철산2동', '철산3동', '철산4동', '철산동',
+        '하안1동', '하안2동', '하안3동', '하안4동', '하안동',
+        '학온동'
+      ],
+      '강원도 원주시': [
+        '문막읍',
+        '귀래면', '부론면', '소초면', '신림면', '지정면', '판부면', '호저면', '흥업면',
+        '가현동', '개운동', '관설동', '교항동', '단계동', '단구동', '명륜1동', '명륜2동', '명륜동',
+        '무실동', '반곡관설동', '반곡동', '봉산동', '소초동', '우산동', '원인동',
+        '인동', '일산동', '중앙동', '태장1동', '태장2동', '태장동',
+        '평원동', '학성동', '행구동'
+      ]
+    };
+
+    // 기본 동/라인별 4행 생성
+    function createDefaultLineRows() {
+      return [
+        {
+          id: 'line_' + Date.now() + '_1',
+          dong: '101',
+          line: '1-2',
+          floors: ['1층', '2층', '3층', '4층'],
+          enclosures: ['EPS', 'TPS'],
+          rangeStart: '1층',
+          rangeEnd: '10층',
+          floorRange: '1층~10층',
+          equipments: ['패치판넬', '패치판넬(reg)']
+        },
+        {
+          id: 'line_' + Date.now() + '_2',
+          dong: '101',
+          line: '3-4',
+          floors: ['1층', '2층', '3층', '4층'],
+          enclosures: ['EPS', 'TPS'],
+          rangeStart: '1층',
+          rangeEnd: '10층',
+          floorRange: '1층~10층',
+          equipments: ['패치판넬']
+        },
+        {
+          id: 'line_' + Date.now() + '_3',
+          dong: '102',
+          line: '1-2',
+          floors: ['1층', '2층', '3층', '4층'],
+          enclosures: ['EPS', 'TPS'],
+          rangeStart: '1층',
+          rangeEnd: '10층',
+          floorRange: '1층~10층',
+          equipments: ['패치판넬', '패치판넬(reg)']
+        },
+        {
+          id: 'line_' + Date.now() + '_4',
+          dong: '',
+          line: '',
+          floors: [],
+          enclosures: [],
+          rangeStart: '',
+          rangeEnd: '',
+          floorRange: '',
+          equipments: []
+        }
+      ];
+    }
+
+    function getTodayFormatted() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatPhoneNumber(val) {
+      const digits = String(val || '').replace(/\D/g, '').slice(0, 11);
+      if (digits.length < 4) return digits;
+      if (digits.length < 8) {
+        return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      }
+      if (digits.startsWith('02') && digits.length <= 10) {
+        return `${digits.slice(0, 2)}-${digits.slice(2, digits.length - 4)}-${digits.slice(-4)}`;
+      }
+      return `${digits.slice(0, 3)}-${digits.slice(3, digits.length - 4)}-${digits.slice(-4)}`;
+    }
+
+    function applyNativeDateToField(fieldName, isoValue) {
+      if (!isoValue) return;
+      const input = document.querySelector(`[data-field="${fieldName}"]`);
+      if (input) {
+        input.value = isoValue;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    // 건물정보 층수 기준 층 목록 생성
+    function getBuildingFloorOptions() {
+      const floorInput = document.getElementById('bldgFloorCountInput');
+      const count = parseInt(floorInput ? floorInput.value : '', 10);
+      const maxFloor = (!isNaN(count) && count > 0) ? Math.min(count, 100) : 15;
+      const opts = ['지하'];
+      for (let i = 1; i <= maxFloor; i++) {
+        opts.push(`${i}층`);
+      }
+      opts.push('옥탑');
+      return opts;
+    }
+
+    // 근생정보 층수 기준 층 목록 생성
+    function getRetailFloorOptions() {
+      const floorInput = document.getElementById('retailFloorCountInput');
+      const count = parseInt(floorInput ? floorInput.value : '', 10);
+      const maxFloor = (!isNaN(count) && count > 0) ? Math.min(count, 100) : 10;
+      const opts = ['지하'];
+      for (let i = 1; i <= maxFloor; i++) {
+        opts.push(`${i}층`);
+      }
+      opts.push('옥탑');
+      return opts;
+    }
+
+    function syncRetailFloorDropdowns() {
+      ['retailFloorStart', 'retailFloorEnd'].forEach((grp) => {
+        const container = document.querySelector(`[data-filter-group="${grp}"]`);
+        if (container) renderFilterTrigger(container);
+      });
+    }
+
+    function syncLineFloorDropdowns() {
+      const floorOptions = getBuildingFloorOptions();
+      const validSet = new Set(floorOptions);
+
+      ['resFloorStart', 'resFloorEnd'].forEach((grp) => {
+        const container = document.querySelector(`[data-filter-group="${grp}"]`);
+        if (container) renderFilterTrigger(container);
+      });
+
+      lineRows.forEach((row, idx) => {
+        if (Array.isArray(row.floors)) {
+          row.floors = row.floors.filter((f) => validSet.has(f) || !/^\d+층$/.test(f));
+        }
+        const floorKey = `lineFloors_${idx}`;
+        if (filterState[floorKey]) {
+          filterState[floorKey] = [...row.floors];
+          const container = document.querySelector(`[data-filter-group="${floorKey}"]`);
+          if (container) renderFilterTrigger(container);
+        }
+        const startContainer = document.querySelector(`[data-filter-group="lineRangeStart_${idx}"]`);
+        if (startContainer) renderFilterTrigger(startContainer);
+        const endContainer = document.querySelector(`[data-filter-group="lineRangeEnd_${idx}"]`);
+        if (endContainer) renderFilterTrigger(endContainer);
+      });
+    }
+
+    // =========================================================
+    // 필터 드롭다운 상태 및 팝오버 시스템
+    // =========================================================
+    const filterState = {
+      projectType: [],
+      addressSigungu: [],
+      addressDongEupMyeon: [],
+      telecomGrade: [],
+      mofdFiberMode: [],
+      mofdConnector: [],
+      mofdCores: [],
+      resFloorStart: [],
+      resFloorEnd: [],
+      retailFloorStart: [],
+      retailFloorEnd: [],
+      entryLocationTypes: [],
+      entryCoreMode: [],
+      entryCoreCapacity: [],
+      mainRackSpec: ['1800일반'],
+      mainRackColor: [],
+      powerSourceLocation: [],
+      powerWireSpec: [],
+      powerEquipType: [],
+      powerPanelType: []
+    };
+
+    const customFilterOptions = {};
+    let activeFilterPopover = null;
+    let activeFilterGroup = null;
+
+    function getOptionsForFilterGroup(container) {
+      const group = container.getAttribute('data-filter-group');
+
+      if (group === 'addressDongEupMyeon') {
+        const selectedSigungu = (filterState.addressSigungu && filterState.addressSigungu[0]) || '';
+        const baseList = REGION_DONG_MAP[selectedSigungu] ? [...REGION_DONG_MAP[selectedSigungu]] : [];
+        const customList = customFilterOptions[group] || [];
+        return Array.from(new Set([...baseList, ...customList]));
+      }
+
+      if (group === 'retailFloorStart' || group === 'retailFloorEnd') {
+        const baseFloors = getRetailFloorOptions();
+        const customList = customFilterOptions[group] || [];
+        return Array.from(new Set([...baseFloors, ...customList]));
+      }
+
+      if (
+        group === 'resFloorStart' ||
+        group === 'resFloorEnd' ||
+        group.startsWith('lineFloors_') ||
+        group.startsWith('lineRangeStart_') ||
+        group.startsWith('lineRangeEnd_')
+      ) {
+        const baseFloors = getBuildingFloorOptions();
+        const customList = customFilterOptions[group] || [];
+        return Array.from(new Set([...baseFloors, ...customList]));
+      }
+
+      const raw = container.getAttribute('data-options') || '';
+      const baseOpts = raw.split(',').map((s) => s.trim()).filter(Boolean);
+      const customList = customFilterOptions[group] || [];
+      return Array.from(new Set([...baseOpts, ...customList]));
+    }
+
+    function renderFilterTrigger(container) {
+      const group = container.getAttribute('data-filter-group');
+      const placeholder = container.getAttribute('data-placeholder') || '선택';
+      const selected = filterState[group] || [];
+
+      let displayHtml = '';
+      if (selected.length === 0) {
+        displayHtml = `<span class="text-xs text-slate-400 truncate">${escapeHtml(placeholder)}</span>`;
+      } else {
+        displayHtml = `<div class="flex flex-wrap gap-1 overflow-hidden">${selected
+          .map((item) => `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-600 text-white text-[11px] font-bold leading-tight">${escapeHtml(item)}</span>`)
+          .join('')}</div>`;
+      }
+
+      container.innerHTML = `
+        <button type="button" class="filter-trigger-btn">
+          <div class="flex-1 min-w-0">${displayHtml}</div>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+        </button>
+      `;
+
+      const btn = container.querySelector('button');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFilterPopover(container);
+      });
+
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons({ root: container });
+      }
+    }
+
+    function closeFilterPopover() {
+      if (activeFilterPopover) {
+        activeFilterPopover.remove();
+        activeFilterPopover = null;
+        activeFilterGroup = null;
+      }
+    }
+
+    function toggleFilterPopover(container) {
+      const group = container.getAttribute('data-filter-group');
+      if (activeFilterGroup === group) {
+        closeFilterPopover();
+        return;
+      }
+      closeFilterPopover();
+
+      const mode = container.getAttribute('data-mode') || 'multi';
+      const allowCustom = container.getAttribute('data-allow-custom') === 'true';
+
+      const popover = document.createElement('div');
+      popover.className = 'no-print fixed z-50 bg-white rounded-xl shadow-2xl border border-slate-300 w-64 max-w-[92vw] overflow-hidden flex flex-col';
+      activeFilterPopover = popover;
+      activeFilterGroup = group;
+
+      const renderPopoverBody = () => {
+        const options = getOptionsForFilterGroup(container);
+        const selectedSet = new Set(filterState[group] || []);
+
+        const listHtml = options.length === 0
+          ? `<div class="p-4 text-center text-xs text-slate-400">${group === 'addressDongEupMyeon' ? '먼저 좌측에서 시.군.구를 선택하세요.' : '선택 항목이 없습니다.'}</div>`
+          : options.map((opt) => {
+              const isChecked = selectedSet.has(opt);
+              return `
+                <label class="flex items-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer hover:bg-blue-50 transition ${isChecked ? 'bg-blue-50/80 text-blue-700' : 'text-slate-700'}">
+                  <input type="${mode === 'single' ? 'radio' : 'checkbox'}" name="pop_${group}" value="${escapeHtml(opt)}" ${isChecked ? 'checked' : ''} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                  <span class="truncate">${escapeHtml(opt)}</span>
+                </label>
+              `;
+            }).join('');
+
+        popover.innerHTML = `
+          <div class="px-3 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-700">
+            <span>${mode === 'single' ? '항목 선택 (단일)' : '항목 선택 (중복 가능)'}</span>
+            <div class="flex items-center gap-2">
+              ${mode === 'multi' ? '<button type="button" data-action="select-all" class="px-1.5 py-0.5 text-blue-600 hover:underline">전체</button>' : ''}
+              <button type="button" data-action="clear" class="px-1.5 py-0.5 text-rose-600 hover:underline">초기화</button>
+            </div>
+          </div>
+          <div class="max-h-60 overflow-y-auto divide-y divide-slate-100 table-scroll-wrap" data-scroll-box="true">
+            ${listHtml}
+          </div>
+          ${allowCustom ? `
+            <div class="p-2 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
+              <input type="text" data-custom-input="true" placeholder="직접 입력 추가..." class="flex-1 min-w-0 px-2.5 py-2 text-sm border border-slate-300 rounded bg-white focus:outline-none focus:border-blue-500" />
+              <button type="button" data-action="add-custom" class="px-3 py-2 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shrink-0">추가</button>
+            </div>
+          ` : ''}
+          <div class="px-3 py-2 bg-slate-100 border-t border-slate-200 flex justify-end">
+            <button type="button" data-action="done" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">선택 완료</button>
+          </div>
+        `;
+
+        // 옵션 변경 이벤트
+        popover.querySelectorAll(`input[name="pop_${group}"]`).forEach((inp) => {
+          inp.addEventListener('change', (e) => {
+            e.stopPropagation();
+            const val = inp.value;
+
+            if (mode === 'single') {
+              filterState[group] = inp.checked ? [val] : [];
+
+              if (group === 'addressSigungu') {
+                filterState.addressDongEupMyeon = [];
+                const dongContainer = document.querySelector('[data-filter-group="addressDongEupMyeon"]');
+                if (dongContainer) renderFilterTrigger(dongContainer);
+              }
+
+              if (group.startsWith('lineRangeStart_') || group.startsWith('lineRangeEnd_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) {
+                  if (group.startsWith('lineRangeStart_')) lineRows[rowIdx].rangeStart = val;
+                  else lineRows[rowIdx].rangeEnd = val;
+                  const s = lineRows[rowIdx].rangeStart || '';
+                  const eVal = lineRows[rowIdx].rangeEnd || '';
+                  lineRows[rowIdx].floorRange = (s || eVal) ? `${s}~${eVal}` : '';
+                }
+              }
+
+              renderFilterTrigger(container);
+              saveCurrentDraft();
+              closeFilterPopover();
+            } else {
+              const curSet = new Set(filterState[group] || []);
+              if (inp.checked) curSet.add(val);
+              else curSet.delete(val);
+              filterState[group] = Array.from(curSet);
+
+              if (group.startsWith('lineFloors_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...filterState[group]];
+              }
+              if (group.startsWith('lineEnclosures_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].enclosures = [...filterState[group]];
+              }
+              if (group.startsWith('lineEquipments_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].equipments = [...filterState[group]];
+              }
+
+              renderFilterTrigger(container);
+              saveCurrentDraft();
+            }
+          });
+        });
+
+        // 전체 선택 버튼
+        const selectAllBtn = popover.querySelector('[data-action="select-all"]');
+        if (selectAllBtn) {
+          selectAllBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const allOpts = getOptionsForFilterGroup(container);
+            filterState[group] = [...allOpts];
+            if (group.startsWith('lineFloors_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...allOpts];
+            }
+            if (group.startsWith('lineEnclosures_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].enclosures = [...allOpts];
+            }
+            if (group.startsWith('lineEquipments_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].equipments = [...allOpts];
+            }
+            renderFilterTrigger(container);
+            renderPopoverBody();
+            saveCurrentDraft();
+          });
+        }
+
+        // 초기화 버튼
+        const clearBtn = popover.querySelector('[data-action="clear"]');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            filterState[group] = [];
+            if (group === 'addressSigungu') {
+              filterState.addressDongEupMyeon = [];
+              const dongContainer = document.querySelector('[data-filter-group="addressDongEupMyeon"]');
+              if (dongContainer) renderFilterTrigger(dongContainer);
+            }
+            if (group.startsWith('lineFloors_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].floors = [];
+            }
+            if (group.startsWith('lineEnclosures_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].enclosures = [];
+            }
+            if (group.startsWith('lineEquipments_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].equipments = [];
+            }
+            if (group.startsWith('lineRangeStart_') || group.startsWith('lineRangeEnd_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) {
+                if (group.startsWith('lineRangeStart_')) lineRows[rowIdx].rangeStart = '';
+                else lineRows[rowIdx].rangeEnd = '';
+                const s = lineRows[rowIdx].rangeStart || '';
+                const eVal = lineRows[rowIdx].rangeEnd || '';
+                lineRows[rowIdx].floorRange = (s || eVal) ? `${s}~${eVal}` : '';
+              }
+            }
+            renderFilterTrigger(container);
+            renderPopoverBody();
+            saveCurrentDraft();
+          });
+        }
+
+        // 직접 입력 추가 버튼
+        const addBtn = popover.querySelector('[data-action="add-custom"]');
+        const customInp = popover.querySelector('[data-custom-input="true"]');
+        if (addBtn && customInp) {
+          const handleAdd = (e) => {
+            if (e) e.stopPropagation();
+            const newVal = customInp.value.trim();
+            if (!newVal) return;
+
+            if (!customFilterOptions[group]) customFilterOptions[group] = [];
+            if (!customFilterOptions[group].includes(newVal)) {
+              customFilterOptions[group].push(newVal);
+            }
+
+            if (mode === 'single') {
+              filterState[group] = [newVal];
+              if (group.startsWith('lineRangeStart_') || group.startsWith('lineRangeEnd_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) {
+                  if (group.startsWith('lineRangeStart_')) lineRows[rowIdx].rangeStart = newVal;
+                  else lineRows[rowIdx].rangeEnd = newVal;
+                  const s = lineRows[rowIdx].rangeStart || '';
+                  const eVal = lineRows[rowIdx].rangeEnd || '';
+                  lineRows[rowIdx].floorRange = (s || eVal) ? `${s}~${eVal}` : '';
+                }
+              }
+              renderFilterTrigger(container);
+              saveCurrentDraft();
+              closeFilterPopover();
+            } else {
+              const cur = new Set(filterState[group] || []);
+              cur.add(newVal);
+              filterState[group] = Array.from(cur);
+              if (group.startsWith('lineFloors_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...filterState[group]];
+              }
+              if (group.startsWith('lineEnclosures_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].enclosures = [...filterState[group]];
+              }
+              if (group.startsWith('lineEquipments_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].equipments = [...filterState[group]];
+              }
+
+              renderFilterTrigger(container);
+              renderPopoverBody();
+              saveCurrentDraft();
+            }
+          };
+
+          addBtn.addEventListener('click', handleAdd);
+          customInp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleAdd(e);
+            }
+          });
+        }
+
+        // 선택 완료 버튼
+        const doneBtn = popover.querySelector('[data-action="done"]');
+        if (doneBtn) {
+          doneBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeFilterPopover();
+          });
+        }
+      };
+
+      renderPopoverBody();
+      document.body.appendChild(popover);
+
+      // 모바일/태블릿/데스크톱 화면 경계 내 위치 자동 계산
+      const rect = container.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      let left = rect.left;
+      let top = rect.bottom + 4;
+
+      if (window.innerWidth < 640) {
+        popover.style.width = `${Math.min(340, window.innerWidth - 24)}px`;
+        left = Math.max(12, (window.innerWidth - popover.offsetWidth) / 2);
+      } else if (left + popRect.width > window.innerWidth - 12) {
+        left = Math.max(12, window.innerWidth - popRect.width - 12);
+      }
+
+      if (top + popRect.height > window.innerHeight - 16) {
+        top = Math.max(16, rect.top - popRect.height - 4);
+      }
+
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+    }
+
+    function initFilterDropdowns() {
+      document.querySelectorAll('.filter-dropdown').forEach((container) => {
+        renderFilterTrigger(container);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (activeFilterPopover && !activeFilterPopover.contains(e.target) && !e.target.closest('.filter-dropdown')) {
+          closeFilterPopover();
+        }
+      });
+    }
+
+    function getFilterGroupValues(group) {
+      return Array.isArray(filterState[group]) ? [...filterState[group]] : [];
+    }
+
+    function setFilterGroupValues(group, values) {
+      filterState[group] = Array.isArray(values) ? [...values] : [];
+      const container = document.querySelector(`[data-filter-group="${group}"]`);
+      if (container) {
+        renderFilterTrigger(container);
+      }
+    }
+
+    // =========================================================
+    // 동 / 라인별 EPS · TPS 및 패치판넬 구성 테이블 렌더링 및 조작
+    // =========================================================
+    function renderLineTable() {
+      const tbody = document.getElementById('lineTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      lineRows.forEach((row, index) => {
+        if (!Array.isArray(row.floors)) row.floors = [];
+        if (!Array.isArray(row.enclosures)) row.enclosures = [];
+        if (!Array.isArray(row.equipments)) row.equipments = [];
+
+        if (row.floorRange && !row.rangeStart && !row.rangeEnd && row.floorRange.includes('~')) {
+          const parts = row.floorRange.split('~');
+          row.rangeStart = (parts[0] || '').trim();
+          row.rangeEnd = (parts[1] || '').trim();
+        }
+
+        const floorGroup = `lineFloors_${index}`;
+        const encGroup = `lineEnclosures_${index}`;
+        const startGroup = `lineRangeStart_${index}`;
+        const endGroup = `lineRangeEnd_${index}`;
+        const equipGroup = `lineEquipments_${index}`;
+
+        filterState[floorGroup] = [...row.floors];
+        filterState[encGroup] = [...row.enclosures];
+        filterState[startGroup] = row.rangeStart ? [row.rangeStart] : [];
+        filterState[endGroup] = row.rangeEnd ? [row.rangeEnd] : [];
+        filterState[equipGroup] = [...row.equipments];
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="flex items-center gap-1">
+              <input type="text" value="${escapeHtml(row.dong || '')}" oninput="updateLineRow(${index}, 'dong', this.value)" placeholder="101" class="excel-input excel-input-center font-bold" />
+              <span class="text-xs font-bold text-slate-600 shrink-0">동</span>
+            </div>
+          </td>
+          <td>
+            <div class="flex items-center gap-1">
+              <input type="text" value="${escapeHtml(row.line || '')}" oninput="updateLineRow(${index}, 'line', this.value)" placeholder="1-2" class="excel-input excel-input-center font-semibold" />
+              <span class="text-xs font-bold text-slate-600 shrink-0">라인</span>
+            </div>
+          </td>
+          <td>
+            <div class="filter-dropdown" data-filter-group="${floorGroup}" data-mode="multi" data-allow-custom="true" data-placeholder="해당 층 선택"></div>
+          </td>
+          <td>
+            <div class="filter-dropdown" data-filter-group="${encGroup}" data-mode="multi" data-options="EPS,TPS,MDF,IDF단자함,건설사랙" data-allow-custom="true" data-placeholder="함체 중복선택"></div>
+          </td>
+          <td>
+            <div class="flex items-center gap-1">
+              <div class="flex-1 min-w-0 filter-dropdown" data-filter-group="${startGroup}" data-mode="single" data-allow-custom="true" data-placeholder="시작층"></div>
+              <span class="text-xs font-bold text-slate-700 shrink-0">~</span>
+              <div class="flex-1 min-w-0 filter-dropdown" data-filter-group="${endGroup}" data-mode="single" data-allow-custom="true" data-placeholder="끝층"></div>
+            </div>
+          </td>
+          <td>
+            <div class="filter-dropdown" data-filter-group="${equipGroup}" data-mode="multi" data-options="패치판넬,패치판넬(reg),110B/L,FDF,SC,LC" data-allow-custom="true" data-placeholder="패치판넬 / 장비 선택"></div>
+          </td>
+          <td class="text-center no-print">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="duplicateLineRow(${index})" class="p-1.5 text-slate-500 hover:text-blue-600 rounded transition" title="행 복제">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" onclick="removeLineRow(${index})" class="p-1.5 text-slate-400 hover:text-rose-600 rounded transition" title="행 삭제">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        tr.querySelectorAll('.filter-dropdown').forEach((container) => {
+          renderFilterTrigger(container);
+        });
+      });
+
+      lucide.createIcons();
+      setTimeout(() => resizeAllCanvases(true), 50);
+    }
+
+    function updateLineRow(index, key, value) {
+      if (lineRows[index]) {
+        lineRows[index][key] = value;
+        saveCurrentDraft();
+      }
+    }
+
+    function addLineRow() {
+      lineRows.push({
+        id: 'line_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        dong: '',
+        line: '',
+        floors: [],
+        enclosures: [],
+        rangeStart: '',
+        rangeEnd: '',
+        floorRange: '',
+        equipments: []
+      });
+      renderLineTable();
+      saveCurrentDraft();
+      showToast('동/라인 행이 추가되었습니다.');
+    }
+
+    function duplicateLineRow(index) {
+      const src = lineRows[index];
+      if (!src) return;
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = 'line_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      lineRows.splice(index + 1, 0, copy);
+      renderLineTable();
+      saveCurrentDraft();
+      showToast('선택한 동/라인 행이 복제되었습니다.');
+    }
+
+    function removeLineRow(index) {
+      if (lineRows.length <= 1) {
+        showToast('최소 1개의 동/라인 행은 유지되어야 합니다.', 'warning');
+        return;
+      }
+      lineRows.splice(index, 1);
+      renderLineTable();
+      saveCurrentDraft();
+    }
+
+    // =========================================================
+    // Apple Pencil / S펜 / 터치 고해상도 필기 패드 클래스
+    // =========================================================
+    class ApplePencilPad {
+      constructor(canvasId, options = {}) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+        this.isDrawing = false;
+        this.activePointerId = null;
+        this.lastPoint = null;
+        this.history = [];
+        this.maxHistory = options.maxHistory || 15;
+        this.onStrokeEnd = options.onStrokeEnd || (() => {});
+        this.placeholderEl = options.placeholderId ? document.getElementById(options.placeholderId) : null;
+
+        if (this.canvas && this.ctx) {
+          this.bindEvents();
+        }
+      }
+
+      resize(preserveContent = true) {
+        if (!this.canvas || !this.ctx) return;
+        const rect = this.canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+
+        if (this.canvas.width === targetW && this.canvas.height === targetH) return;
+
+        let snapshot = null;
+        if (preserveContent && this.canvas.width > 0 && this.canvas.height > 0) {
+          snapshot = this.canvas.toDataURL('image/png');
+        }
+
+        this.canvas.width = targetW;
+        this.canvas.height = targetH;
+        this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        this.ctx.scale(dpr, dpr);
+        this.ctx.lineCap = 'round';
+        this.ctx.lineJoin = 'round';
+
+        if (snapshot) {
+          this.loadFromDataUrl(snapshot, false);
+        }
+      }
+
+      bindEvents() {
+        this.canvas.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
+        this.canvas.addEventListener('pointermove', (e) => this.handlePointerMove(e));
+        this.canvas.addEventListener('pointerup', (e) => this.handlePointerUp(e));
+        this.canvas.addEventListener('pointercancel', (e) => this.handlePointerUp(e));
+      }
+
+      canDrawWithPointer(e) {
+        if (e.pointerType === 'pen') return true;
+        if (e.pointerType === 'mouse') return true;
+        if (e.pointerType === 'touch' && allowTouchDraw) return true;
+        return false;
+      }
+
+      getRelativePoint(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+          pressure: e.pressure && e.pressure > 0 ? e.pressure : 0.5
+        };
+      }
+
+      handlePointerDown(e) {
+        if (!this.canDrawWithPointer(e)) return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+        e.preventDefault();
+        this.canvas.setPointerCapture(e.pointerId);
+        this.pushHistory();
+
+        this.isDrawing = true;
+        this.activePointerId = e.pointerId;
+        this.lastPoint = this.getRelativePoint(e);
+
+        if (this.placeholderEl) {
+          this.placeholderEl.classList.add('hidden');
+        }
+
+        this.drawSegment(this.lastPoint, this.lastPoint);
+      }
+
+      handlePointerMove(e) {
+        if (!this.isDrawing || e.pointerId !== this.activePointerId) return;
+        e.preventDefault();
+
+        const currentPoint = this.getRelativePoint(e);
+        this.drawSegment(this.lastPoint, currentPoint);
+        this.lastPoint = currentPoint;
+      }
+
+      handlePointerUp(e) {
+        if (!this.isDrawing || e.pointerId !== this.activePointerId) return;
+        this.isDrawing = false;
+        this.activePointerId = null;
+        this.lastPoint = null;
+        this.onStrokeEnd();
+      }
+
+      drawSegment(p1, p2) {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (currentPenMode === 'eraser') {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.strokeStyle = 'rgba(0,0,0,1)';
+          ctx.lineWidth = Math.max(currentPenWidth * 6, 16);
+        } else if (currentPenMode === 'highlighter') {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = currentPenColor;
+          ctx.lineWidth = 14;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = currentPenColor;
+          const pressureFactor = 0.75 + p2.pressure * 0.5;
+          ctx.lineWidth = currentPenWidth * pressureFactor;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      pushHistory() {
+        if (this.history.length >= this.maxHistory) {
+          this.history.shift();
+        }
+        this.history.push(this.canvas.toDataURL('image/png'));
+      }
+
+      undo() {
+        if (this.history.length === 0) {
+          showToast('더 이상 실행취소할 필기 내역이 없습니다.', 'warning');
+          return;
+        }
+        const prev = this.history.pop();
+        this.loadFromDataUrl(prev, true);
+      }
+
+      clear(recordHistory = true) {
+        if (!this.canvas || !this.ctx) return;
+        if (recordHistory) this.pushHistory();
+        const rect = this.canvas.getBoundingClientRect();
+        this.ctx.clearRect(0, 0, rect.width || this.canvas.width, rect.height || this.canvas.height);
+        if (this.placeholderEl) {
+          this.placeholderEl.classList.remove('hidden');
+        }
+        this.onStrokeEnd();
+      }
+
+      toDataURL() {
+        return this.canvas ? this.canvas.toDataURL('image/png') : null;
+      }
+
+      loadFromDataUrl(dataUrl, triggerSave = false) {
+        if (!this.canvas || !this.ctx) return;
+        const rect = this.canvas.getBoundingClientRect();
+        const w = rect.width || this.canvas.width;
+        const h = rect.height || this.canvas.height;
+        this.ctx.clearRect(0, 0, w, h);
+
+        if (!dataUrl) {
+          if (this.placeholderEl) this.placeholderEl.classList.remove('hidden');
+          return;
+        }
+
+        const img = new Image();
+        img.onload = () => {
+          this.ctx.save();
+          this.ctx.globalCompositeOperation = 'source-over';
+          this.ctx.drawImage(img, 0, 0, w, h);
+          this.ctx.restore();
+          if (this.placeholderEl) this.placeholderEl.classList.add('hidden');
+          if (triggerSave) this.onStrokeEnd();
+        };
+        img.src = dataUrl;
+      }
+    }
+
+    // =========================================================
+    // 초기화 (웹 / 안드로이드 / 아이패드 환경 자동 감지 및 최적화)
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initFilterDropdowns();
+
+      // 스타일러스(Apple Pencil / 갤럭시 S펜)가 없는 일반 스마트폰/태블릿 터치 환경 감지 시 손가락 필기 기본 허용
+      const isCoarsePointerOnly = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+      const isMobileUA = /Android|iPhone/i.test(navigator.userAgent || '');
+      if (isMobileUA && isCoarsePointerOnly) {
+        const touchChk = document.getElementById('allowTouchDrawChk');
+        if (touchChk) {
+          touchChk.checked = true;
+          allowTouchDraw = true;
+          document.querySelectorAll('.pen-canvas').forEach((c) => c.classList.add('allow-touch-draw'));
+        }
+      }
+
+      overlayPad = new ApplePencilPad('overlayPenCanvas', { onStrokeEnd: () => saveCurrentDraft() });
+      sketchPad = new ApplePencilPad('sketchCanvas', { placeholderId: 'sketchPlaceholder', onStrokeEnd: () => saveCurrentDraft() });
+      signaturePad = new ApplePencilPad('signatureCanvas', { placeholderId: 'sigPlaceholder', onStrokeEnd: () => saveCurrentDraft() });
+
+      resizeAllCanvases(false);
+      loadCurrentDraft();
+      updateSavedCountBadge();
+      attachAutoSaveListeners();
+
+      window.addEventListener('resize', () => resizeAllCanvases(true));
+      window.addEventListener('orientationchange', () => setTimeout(() => resizeAllCanvases(true), 200));
+
+      if (typeof Tesseract === 'undefined') {
+        const badge = document.getElementById('ocrEngineBadge');
+        if (badge) {
+          badge.textContent = '오프라인/제한환경: 획 분석 폴백 + 수동입력 모드';
+          badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold';
+        }
+      }
+    });
+
+    function resizeAllCanvases(preserveContent = true) {
+      if (overlayPad) overlayPad.resize(preserveContent);
+      if (sketchPad) sketchPad.resize(preserveContent);
+      if (signaturePad) signaturePad.resize(preserveContent);
+    }
+
+    function setInteractionMode(mode) {
+      interactionMode = mode;
+      const overlayCanvas = document.getElementById('overlayPenCanvas');
+      const btnKb = document.getElementById('btnKeyboardMode');
+      const btnPen = document.getElementById('btnPenMode');
+      const hintText = document.getElementById('modeHintText');
+
+      if (mode === 'pen') {
+        resizeAllCanvases(true);
+        overlayCanvas.classList.add('pen-active');
+        btnPen.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-amber-500 text-slate-950 shadow-xs';
+        btnKb.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white';
+        hintText.innerHTML = '<i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-400"></i> <span class="text-amber-300">현재 [펜필기 모드] · 양식 어느 칸이든 Apple Pencil로 직접 필기 가능</span>';
+        showToast('펜필기 모드가 활성화되었습니다.');
+      } else {
+        overlayCanvas.classList.remove('pen-active');
+        btnKb.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs';
+        btnPen.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white';
+        hintText.innerHTML = '<i data-lucide="info" class="w-3.5 h-3.5"></i> 현재 [키보드 입력] 모드 · 약도/서명란은 언제든 펜필기 가능';
+      }
+      lucide.createIcons();
+    }
+
+    function selectPenTool(mode, colorOrType) {
+      currentPenMode = mode;
+      if (mode !== 'eraser') currentPenColor = colorOrType;
+
+      document.querySelectorAll('.pen-tool-btn').forEach((btn) => {
+        btn.classList.remove('bg-slate-700', 'ring-2', 'ring-blue-400');
+        btn.classList.add('bg-slate-900/60');
+      });
+
+      const key = mode === 'eraser' ? 'eraser' : mode === 'highlighter' ? 'highlighter' : colorOrType === '#1d4ed8' ? 'blue' : colorOrType === '#dc2626' ? 'red' : 'black';
+      const activeBtn = document.querySelector(`[data-pen-btn="${key}"]`);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-900/60');
+        activeBtn.classList.add('bg-slate-700', 'ring-2', 'ring-blue-400');
+      }
+    }
+
+    function selectPenWidth(width) {
+      currentPenWidth = width;
+      if (currentPenMode === 'eraser' || currentPenMode === 'highlighter') {
+        selectPenTool('pen', currentPenColor.startsWith('rgba') ? '#111827' : currentPenColor);
+      }
+      document.querySelectorAll('.pen-width-btn').forEach((btn) => {
+        btn.className = 'pen-width-btn px-2 py-1 rounded text-xs font-semibold text-slate-300 hover:bg-slate-800';
+      });
+      const activeBtn = document.querySelector(`[data-width-btn="${width}"]`);
+      if (activeBtn) {
+        activeBtn.className = 'pen-width-btn px-2 py-1 rounded text-xs font-semibold bg-blue-600 text-white';
+      }
+    }
+
+    function toggleTouchDrawPermission(checked) {
+      allowTouchDraw = checked;
+      document.querySelectorAll('.pen-canvas').forEach((c) => {
+        if (checked) c.classList.add('allow-touch-draw');
+        else c.classList.remove('allow-touch-draw');
+      });
+      showToast(checked ? '손가락 터치 필기가 허용되었습니다.' : 'Apple Pencil 전용 필기 모드가 적용되었습니다.');
+    }
+
+    function undoOverlayStroke() {
+      if (overlayPad) overlayPad.undo();
+    }
+
+    function confirmClearOverlayCanvas() {
+      openConfirmModal('양식 위 필기 지우기', '양식 위에 필기한 모든 펜글씨를 지우시겠습니까?', () => {
+        if (overlayPad) overlayPad.clear();
+        showToast('양식 위 필기가 지워졌습니다.');
+      });
+    }
+
+    function undoSketchStroke() {
+      if (sketchPad) sketchPad.undo();
+    }
+
+    function confirmClearSketchCanvas() {
+      openConfirmModal('약도 스케치 초기화', '그려진 인입 경로 및 배치 약도를 모두 지우시겠습니까?', () => {
+        if (sketchPad) sketchPad.clear();
+        showToast('약도 스케치가 초기화되었습니다.');
+      });
+    }
+
+    function toggleSketchGrid() {
+      const container = document.getElementById('sketchContainer');
+      sketchGridEnabled = !sketchGridEnabled;
+      container.style.backgroundImage = sketchGridEnabled ? 'radial-gradient(#cbd5e1 1px, transparent 1px)' : 'none';
+      if (sketchGridEnabled) container.style.backgroundSize = '20px 20px';
+    }
+
+    function clearSignatureCanvas() {
+      if (signaturePad) signaturePad.clear(false);
+    }
+
+    function attachAutoSaveListeners() {
+      document.querySelectorAll('[data-field]').forEach((el) => {
+        const eventType = (el.type === 'checkbox' || el.type === 'radio' || el.tagName === 'SELECT') ? 'change' : 'input';
+        el.addEventListener(eventType, () => saveCurrentDraft());
+      });
+    }
+
+    // =========================================================
+    // 현장 사진 첨부 및 관리
+    // =========================================================
+    function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxWidth = 1000;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            attachedPhotos.push({
+              id: 'photo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              dataUrl: canvas.toDataURL('image/jpeg', 0.72),
+              floorTag: '',
+              caption: ''
+            });
+            renderPhotoGrid();
+            saveCurrentDraft();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      event.target.value = '';
+      showToast(`${files.length}장의 현장 사진이 추가되었습니다.`);
+    }
+
+    function renderPhotoGrid() {
+      const grid = document.getElementById('photoGrid');
+      const emptyState = document.getElementById('emptyPhotoState');
+
+      if (attachedPhotos.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        setTimeout(() => resizeAllCanvases(true), 50);
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = '';
+
+      attachedPhotos.forEach((photo, index) => {
+        const card = document.createElement('div');
+        card.className = 'border border-slate-300 rounded-xl overflow-hidden bg-slate-50 flex flex-col shadow-xs';
+        card.innerHTML = `
+          <div class="relative aspect-4/3 bg-slate-200 overflow-hidden">
+            <img src="${photo.dataUrl}" alt="현장사진 ${index + 1}" class="w-full h-full object-cover" />
+            <div class="absolute top-2 left-2 bg-slate-900/80 text-white text-xs font-bold px-2.5 py-1 rounded-md">
+              #${index + 1} ${photo.floorTag ? `[${escapeHtml(photo.floorTag)}]` : '위치 미입력'}
+            </div>
+            <button type="button" onclick="removePhoto(${index})" class="no-print absolute top-2 right-2 p-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white shadow" title="사진 삭제">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="p-2.5 space-y-1.5 bg-white border-t border-slate-200">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-blue-700 shrink-0">동/층/위치:</span>
+              <input type="text" value="${escapeHtml(photo.floorTag)}" oninput="updatePhotoMeta(${index}, 'floorTag', this.value)" placeholder="예: 101동 1층 MDF실" class="excel-input text-xs font-semibold border border-slate-200 !py-1" />
+            </div>
+            <input type="text" value="${escapeHtml(photo.caption)}" oninput="updatePhotoMeta(${index}, 'caption', this.value)" placeholder="사진 상세 설명 메모" class="excel-input text-xs border border-slate-200 !py-1" />
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      lucide.createIcons();
+      setTimeout(() => resizeAllCanvases(true), 80);
+    }
+
+    function updatePhotoMeta(index, key, value) {
+      if (attachedPhotos[index]) {
+        attachedPhotos[index][key] = value;
+        saveCurrentDraft();
+        if (key === 'floorTag') {
+          const badges = document.querySelectorAll('#photoGrid .absolute.top-2.left-2');
+          if (badges[index]) {
+            badges[index].textContent = `#${index + 1} ${value ? `[${value}]` : '위치 미입력'}`;
+          }
+        }
+      }
+    }
+
+    function removePhoto(index) {
+      attachedPhotos.splice(index, 1);
+      renderPhotoGrid();
+      saveCurrentDraft();
+    }
+
+    // =========================================================
+    // 데이터 직렬화 / 복원 / 자동저장
+    // =========================================================
+    function collectFormData() {
+      const fields = {};
+      document.querySelectorAll('[data-field]').forEach((el) => {
+        const key = el.getAttribute('data-field');
+        if (el.type === 'checkbox') fields[key] = el.checked;
+        else if (el.type === 'radio') {
+          if (el.checked) fields[key] = el.value;
+        } else {
+          fields[key] = el.value;
+        }
+      });
+
+      const filters = {};
+      Object.keys(filterState).forEach((group) => {
+        if (!group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
+          filters[group] = getFilterGroupValues(group);
+        }
+      });
+
+      return {
+        id: currentSurveyId || 'apt_' + Date.now(),
+        updatedAt: new Date().toISOString(),
+        fields,
+        filters,
+        customFilterOptions,
+        lineRows,
+        attachedPhotos,
+        overlayDrawing: overlayPad ? overlayPad.toDataURL() : null,
+        sketchDrawing: sketchPad ? sketchPad.toDataURL() : null,
+        signatureDrawing: signaturePad ? signaturePad.toDataURL() : null,
+        ocrText: (document.getElementById('ocrRecognizedText')?.value || '')
+      };
+    }
+
+    function populateFormData(data) {
+      currentSurveyId = data.id || 'apt_' + Date.now();
+      const fields = data.fields || {};
+
+      document.querySelectorAll('input[type="radio"][data-field]').forEach((r) => {
+        r.checked = false;
+      });
+
+      document.querySelectorAll('[data-field]').forEach((el) => {
+        const key = el.getAttribute('data-field');
+        if (el.type === 'checkbox') el.checked = Boolean(fields[key]);
+        else if (el.type === 'radio') {
+          if (fields[key] === el.value) el.checked = true;
+        } else {
+          el.value = fields[key] !== undefined ? fields[key] : '';
+        }
+      });
+
+      const dateInput = document.getElementById('surveyDateInput');
+      if (dateInput && !dateInput.value) {
+        dateInput.value = getTodayFormatted();
+      }
+
+      if (data.customFilterOptions) {
+        Object.assign(customFilterOptions, data.customFilterOptions);
+      }
+
+      const savedFilters = data.filters || {};
+      Object.keys(filterState).forEach((group) => {
+        if (!group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
+          setFilterGroupValues(group, savedFilters[group] !== undefined ? savedFilters[group] : filterState[group]);
+        }
+      });
+
+      lineRows = Array.isArray(data.lineRows) && data.lineRows.length > 0
+        ? data.lineRows
+        : createDefaultLineRows();
+
+      attachedPhotos = Array.isArray(data.attachedPhotos) ? data.attachedPhotos : [];
+
+      const ocrTextEl = document.getElementById('ocrRecognizedText');
+      if (ocrTextEl) ocrTextEl.value = data.ocrText || '';
+
+      renderLineTable();
+      renderPhotoGrid();
+
+      setTimeout(() => {
+        resizeAllCanvases(false);
+        if (overlayPad) overlayPad.loadFromDataUrl(data.overlayDrawing || null, false);
+        if (sketchPad) sketchPad.loadFromDataUrl(data.sketchDrawing || null, false);
+        if (signaturePad) signaturePad.loadFromDataUrl(data.signatureDrawing || null, false);
+      }, 60);
+    }
+
+    function saveCurrentDraft() {
+      try {
+        const data = collectFormData();
+        localStorage.setItem(STORAGE_CURRENT_KEY, JSON.stringify(data));
+
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        const lastEl = document.getElementById('lastSavedTime');
+        if (lastEl) lastEl.textContent = `마지막 저장: ${timeStr}`;
+
+        const badge = document.getElementById('saveStatusBadge');
+        if (badge) {
+          badge.textContent = '자동저장됨';
+          badge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium';
+        }
+      } catch (e) {
+        console.error('자동저장 실패:', e);
+      }
+    }
+
+    function loadCurrentDraft() {
+      const raw = localStorage.getItem(STORAGE_CURRENT_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          populateFormData(parsed);
+          return;
+        } catch (e) {
+          console.error('데이터 파싱 오류:', e);
+        }
+      }
+      populateFormData({
+        id: 'apt_' + Date.now(),
+        fields: { surveyDate: getTodayFormatted() },
+        filters: { mainRackSpec: ['1800일반'] },
+        lineRows: createDefaultLineRows(),
+        attachedPhotos: []
+      });
+    }
+
+    // =========================================================
+    // 실사 목록 저장 / 불러오기 / 삭제 / 신규작성
+    // =========================================================
+    function getSavedSurveyList() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_LIST_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function updateSavedCountBadge() {
+      const el = document.getElementById('savedCount');
+      if (el) el.textContent = getSavedSurveyList().length;
+    }
+
+    function saveCurrentSurveyToList() {
+      const data = collectFormData();
+      const aptName = (data.fields.aptName || '').trim();
+      if (!aptName) {
+        showToast('아파트명을 입력한 후 목록에 저장해주세요.', 'warning');
+        if (interactionMode === 'pen') setInteractionMode('keyboard');
+        const inp = document.querySelector('[data-field="aptName"]');
+        if (inp) inp.focus();
+        return;
+      }
+
+      const list = getSavedSurveyList();
+      const existingIndex = list.findIndex((item) => item.id === data.id);
+      if (existingIndex >= 0) list[existingIndex] = data;
+      else list.unshift(data);
+
+      try {
+        localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(list));
+        localStorage.setItem(STORAGE_CURRENT_KEY, JSON.stringify(data));
+        updateSavedCountBadge();
+        showToast(`'${aptName}' 현장실사 내역이 리스트에 저장되었습니다.`);
+        openHistoryModal();
+      } catch {
+        showToast('저장 용량이 초과되었습니다. JSON 백업을 이용하세요.', 'error');
+      }
+    }
+
+    function openHistoryModal() {
+      const searchEl = document.getElementById('historySearchInput');
+      const typeEl = document.getElementById('historyTypeFilter');
+      if (searchEl) searchEl.value = '';
+      if (typeEl) typeEl.value = 'ALL';
+      renderHistoryList();
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function renderHistoryList() {
+      const rawList = getSavedSurveyList();
+      const container = document.getElementById('historyListContainer');
+      const countEl = document.getElementById('historyFilteredCount');
+      const keyword = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+      const typeFilter = document.getElementById('historyTypeFilter')?.value || 'ALL';
+      const sortBy = document.getElementById('historySortSelect')?.value || 'recent';
+
+      let filtered = rawList.filter((item) => {
+        const f = item.fields || {};
+        const flt = item.filters || {};
+        const projTypes = flt.projectType || [];
+        if (typeFilter !== 'ALL' && !projTypes.includes(typeFilter)) {
+          return false;
+        }
+        if (!keyword) return true;
+        const searchable = [
+          f.aptName,
+          (flt.addressSigungu || []).join(' '),
+          (flt.addressDongEupMyeon || []).join(' '),
+          f.addressDetail,
+          f.surveyorName,
+          f.siteContactName,
+          f.builderManagerName
+        ].filter(Boolean).join(' ').toLowerCase();
+        return searchable.includes(keyword);
+      });
+
+      if (sortBy === 'dateDesc') {
+        filtered.sort((a, b) => ((b.fields?.surveyDate || '').localeCompare(a.fields?.surveyDate || '')));
+      } else if (sortBy === 'nameAsc') {
+        filtered.sort((a, b) => ((a.fields?.aptName || '').localeCompare(b.fields?.aptName || '', 'ko')));
+      }
+
+      if (countEl) countEl.textContent = filtered.length;
+      container.innerHTML = '';
+
+      if (rawList.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-400">
+            <i data-lucide="folder-x" class="w-11 h-11 mx-auto mb-2 text-slate-300"></i>
+            <p class="text-sm font-bold text-slate-600">저장된 아파트 실사 리스트가 없습니다.</p>
+            <p class="text-xs mt-1">상단의 '목록에 저장' 버튼을 누르면 이곳에 리스트로 누적 관리됩니다.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 text-slate-400">
+            <p class="text-sm font-semibold">검색 조건에 일치하는 현장 내역이 없습니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const rowsHtml = filtered.map((item, idx) => {
+        const f = item.fields || {};
+        const flt = item.filters || {};
+        const isCurrent = item.id === currentSurveyId;
+        const typeStr = (flt.projectType || []).join('/') || '-';
+        const addrStr = [
+          (flt.addressSigungu || []).join(' '),
+          (flt.addressDongEupMyeon || []).join(' '),
+          f.addressDetail || ''
+        ].filter(Boolean).join(' ') || '-';
+        const scaleStr = `${f.bldgDongCount || 0}동 / ${f.bldgFloorCount || 0}층 / ${f.bldgUnitCount || 0}세대`;
+        const gradeStr = (flt.telecomGrade || []).join('/') || '-';
+
+        return `
+          <tr class="border-b border-slate-200 hover:bg-blue-50/50 transition ${isCurrent ? 'bg-blue-50/70' : 'bg-white'}">
+            <td class="px-3 py-2.5 text-center text-xs font-bold text-slate-500">${idx + 1}</td>
+            <td class="px-3 py-2.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHtml(f.aptName || '(이름없음)')}</span>
+                ${isCurrent ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white font-bold">작업중</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">등급: ${escapeHtml(gradeStr)} · 사진 ${(item.attachedPhotos || []).length}장</div>
+            </td>
+            <td class="px-3 py-2.5 text-center">
+              <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold ${typeStr === '신축' ? 'bg-emerald-100 text-emerald-800' : typeStr === '미인입' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
+                ${escapeHtml(typeStr)}
+              </span>
+            </td>
+            <td class="px-3 py-2.5 text-xs text-slate-700">${escapeHtml(addrStr)}</td>
+            <td class="px-3 py-2.5 text-center text-xs font-medium text-slate-700 whitespace-nowrap">${escapeHtml(scaleStr)}</td>
+            <td class="px-3 py-2.5 text-center text-xs text-slate-600 whitespace-nowrap">
+              <div>${escapeHtml(f.surveyDate || '-')}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(f.surveyorName || '실사자 미입력')}</div>
+            </td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="loadSurveyFromList('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">불러오기</button>
+                <button type="button" onclick="duplicateSurveyInList('${item.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" title="복제하여 새 현장 생성">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="deleteSurveyFromList('${item.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600" title="삭제">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="border border-slate-300 rounded-xl overflow-x-auto bg-white">
+          <table class="w-full text-left border-collapse min-w-[740px]">
+            <thead>
+              <tr class="bg-slate-200 text-slate-800 text-xs font-bold border-b border-slate-300">
+                <th class="px-3 py-2.5 text-center w-12">No</th>
+                <th class="px-3 py-2.5">아파트명 / 등급</th>
+                <th class="px-3 py-2.5 text-center w-20">구분</th>
+                <th class="px-3 py-2.5">현장 주소</th>
+                <th class="px-3 py-2.5 text-center w-32">건물규모</th>
+                <th class="px-3 py-2.5 text-center w-28">실사일 / 실사자</th>
+                <th class="px-3 py-2.5 text-center w-36">관리</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      lucide.createIcons();
+    }
+
+    function duplicateSurveyInList(id) {
+      const list = getSavedSurveyList();
+      const target = list.find((item) => item.id === id);
+      if (!target) return;
+
+      const copy = JSON.parse(JSON.stringify(target));
+      copy.id = 'apt_' + Date.now();
+      copy.updatedAt = new Date().toISOString();
+      copy.fields.aptName = `${copy.fields.aptName || '현장'} (사본)`;
+
+      list.unshift(copy);
+      localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(list));
+      updateSavedCountBadge();
+      renderHistoryList();
+      showToast('현장 데이터가 복제되었습니다.');
+    }
+
+    function exportAllListToExcel() {
+      const list = getSavedSurveyList();
+      if (list.length === 0) {
+        showToast('내보낼 저장 목록이 없습니다.', 'warning');
+        return;
+      }
+
+      const sheetRows = [
+        ['No', '아파트명', '구분', '시.군.구', '동.읍.면', '상세주소', '정보통신등급', '건설사MOFD', '건물규모(동/층/세대)', '주거층', '근생규모', '근생층', '준공일', '입주일', '입사점', '방화폼', '인입위치', '인입코어', '메인RACK', '전원', '출입비번', '실사일', '실사자', '특이사항']
+      ];
+
+      list.forEach((item, idx) => {
+        const f = item.fields || {};
+        const flt = item.filters || {};
+        sheetRows.push([
+          idx + 1,
+          f.aptName || '',
+          (flt.projectType || []).join(', '),
+          (flt.addressSigungu || []).join(', '),
+          (flt.addressDongEupMyeon || []).join(', '),
+          f.addressDetail || '',
+          (flt.telecomGrade || []).join(', '),
+          `${(flt.mofdFiberMode || []).join('/')} ${(flt.mofdConnector || []).join('/')} 코어:${(flt.mofdCores || []).join(',')}`,
+          `${f.bldgDongCount || 0}동 ${f.bldgFloorCount || 0}층 ${f.bldgUnitCount || 0}세대`,
+          `${f.resSubDongCount || 0}동 ${(flt.resFloorStart || []).join('')}~${(flt.resFloorEnd || []).join('')}`,
+          `${f.retailDongCount || 0}동 ${f.retailFloorCount || 0}층 ${f.retailUnitCount || 0}세대`,
+          `${f.retailSubDongCount || 0}동 ${(flt.retailFloorStart || []).join('')}~${(flt.retailFloorEnd || []).join('')}`,
+          f.completionDate || '',
+          f.moveInDate || '',
+          f.entryPointDate || '',
+          f.fireFoamDate || '',
+          `${f.entryDong || ''}동 ${f.entryLine || ''}라인 ${f.entryFloor || ''} (${(flt.entryLocationTypes || []).join(',')})`,
+          `${(flt.entryCoreMode || []).join('/')} ${(flt.entryCoreCapacity || []).join('/')}`,
+          `${(flt.mainRackSpec || []).join('/')} (${(flt.mainRackColor || []).join('/')})`,
+          `${(flt.powerSourceLocation || []).join('/')} ${(flt.powerWireSpec || []).join('/')} ${(flt.powerEquipType || []).join('/')} ${(flt.powerPanelType || []).join('/')}`,
+          f.doorPassword || '',
+          f.surveyDate || '',
+          f.surveyorName || '',
+          f.extraRemarks || ''
+        ]);
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '아파트실사전체목록');
+      XLSX.writeFile(wb, `아파트현장실사_전체리스트_${getTodayFormatted().replace(/-/g, '')}.xlsx`);
+      showToast(`총 ${list.length}개 현장 리스트 엑셀 파일이 다운로드되었습니다.`);
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+    }
+
+    function loadSurveyFromList(id) {
+      const target = getSavedSurveyList().find((item) => item.id === id);
+      if (!target) return;
+      populateFormData(target);
+      saveCurrentDraft();
+      closeHistoryModal();
+      showToast(`'${target.fields.aptName || '선택한 아파트'}' 내역을 불러왔습니다.`);
+    }
+
+    function deleteSurveyFromList(id) {
+      openConfirmModal('실사 내역 삭제', '선택한 아파트 실사 내역을 삭제하시겠습니까?', () => {
+        const list = getSavedSurveyList().filter((item) => item.id !== id);
+        localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(list));
+        updateSavedCountBadge();
+        renderHistoryList();
+        showToast('실사 내역이 삭제되었습니다.');
+      });
+    }
+
+    function confirmNewForm() {
+      openConfirmModal('신규 아파트 실사 작성', '현재 입력된 내용과 필기, 약도, 서명을 초기화하고 새 양식을 시작할까요?', () => {
+        populateFormData({
+          id: 'apt_' + Date.now(),
+          fields: { surveyDate: getTodayFormatted() },
+          filters: { mainRackSpec: ['1800일반'] },
+          lineRows: createDefaultLineRows(),
+          attachedPhotos: [],
+          overlayDrawing: null,
+          sketchDrawing: null,
+          signatureDrawing: null
+        });
+        saveCurrentDraft();
+        showToast('새 아파트 현장실사 양식이 준비되었습니다.');
+      });
+    }
+
+    // =========================================================
+    // 내보내기 (PNG / XLSX / CSV / JSON / 카톡 요약복사)
+    // =========================================================
+    async function exportAsPNG() {
+      if (typeof html2canvas === 'undefined') {
+        showToast('이미지 캡처 라이브러리를 불러오는 중입니다.', 'warning');
+        return;
+      }
+      showToast('실사 보고서 PNG 이미지를 생성 중입니다...');
+      const target = document.getElementById('surveyDocumentWrapper');
+      const overlayCanvas = document.getElementById('overlayPenCanvas');
+      const hadPenActive = overlayCanvas.classList.contains('pen-active');
+      overlayCanvas.classList.remove('pen-active');
+
+      try {
+        const canvas = await html2canvas(target, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          ignoreElements: (el) => el.classList && el.classList.contains('no-print')
+        });
+        const apt = document.querySelector('[data-field="aptName"]')?.value || '아파트';
+        const dateStr = (document.getElementById('surveyDateInput')?.value || getTodayFormatted()).replace(/-/g, '');
+        const link = document.createElement('a');
+        link.download = `아파트현장실사_${apt}_${dateStr}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('PNG 이미지가 저장되었습니다!');
+      } catch {
+        showToast('이미지 저장 중 오류가 발생했습니다.', 'error');
+      } finally {
+        if (hadPenActive) overlayCanvas.classList.add('pen-active');
+      }
+    }
+
+    function exportToExcel() {
+      const data = collectFormData();
+      const f = data.fields;
+      const flt = data.filters;
+      const addrFull = [
+        (flt.addressSigungu || []).join(' '),
+        (flt.addressDongEupMyeon || []).join(' '),
+        f.addressDetail || ''
+      ].filter(Boolean).join(' ');
+
+      const rows = [
+        ['아파트 공사 현장실사 보고서'],
+        ['아파트명', f.aptName || '', '구분', (flt.projectType || []).join(', '), '건설사/관리소', `${f.builderManagerName || ''} (${f.builderManagerPhone || ''})`],
+        ['주소', addrFull, '현장 담당자', `${f.siteContactName || ''} (${f.siteContactPhone || ''})`],
+        ['정보통신등급', (flt.telecomGrade || []).join(', '), '건설사MOFD', `${(flt.mofdFiberMode || []).join(',')} / ${(flt.mofdConnector || []).join(',')} / 코어:${(flt.mofdCores || []).join(',')}`],
+        ['건물정보', `${f.bldgDongCount || 0}동 ${f.bldgFloorCount || 0}층 ${f.bldgUnitCount || 0}세대`, '주거', `${f.resSubDongCount || 0}동 / ${(flt.resFloorStart || []).join('')}~${(flt.resFloorEnd || []).join('')}층 (${f.resSubNote || f.bldgUnitNote || ''})`],
+        ['근생정보', `${f.retailDongCount || 0}동 ${f.retailFloorCount || 0}층 ${f.retailUnitCount || 0}세대`, '근생', `${f.retailSubDongCount || 0}동 / ${(flt.retailFloorStart || []).join('')}~${(flt.retailFloorEnd || []).join('')}층 (${f.retailSubNote || ''})`],
+        ['준공일', f.completionDate || '', '입주일', f.moveInDate || '', '입사점', f.entryPointDate || '', '방화폼', f.fireFoamDate || ''],
+        ['인입위치', `${f.entryDong || ''}동 ${f.entryLine || ''}라인 ${f.entryFloor || ''} (${(flt.entryLocationTypes || []).join(',')})`, '인입코어', `${(flt.entryCoreMode || []).join(',')} / ${(flt.entryCoreCapacity || []).join(',')}`],
+        ['메인RACK', `${(flt.mainRackSpec || []).join(',')} / ${(flt.mainRackColor || []).join(',')}`, '전원', `${(flt.powerSourceLocation || []).join(',')} / ${(flt.powerWireSpec || []).join(',')} / ${(flt.powerEquipType || []).join(',')} / ${(flt.powerPanelType || []).join(',')}`],
+        [],
+        ['[동/라인별 EPS·TPS 및 패치판넬 구성]'],
+        ['동', '라인', '해당층', '함체', '구간', '패치판넬/장비']
+      ];
+
+      data.lineRows.forEach((r) => {
+        rows.push([
+          r.dong || '',
+          r.line || '',
+          (r.floors || []).join(', '),
+          (r.enclosures || []).join(', '),
+          r.floorRange || '',
+          (r.equipments || []).join(', ')
+        ]);
+      });
+
+      rows.push([]);
+      rows.push(['출입 비밀번호', f.doorPassword || '', '안전교육', `${f.safetyEdu || ''} (${f.safetyEduNote || ''})`]);
+      rows.push(['현장 특이사항', f.extraRemarks || '']);
+      rows.push(['실사일', f.surveyDate || '', '실사자', f.surveyorName || '']);
+
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '아파트현장실사');
+      XLSX.writeFile(wb, `아파트현장실사_${f.aptName || '현장'}_${(f.surveyDate || getTodayFormatted()).replace(/-/g, '')}.xlsx`);
+      showToast('엑셀(.xlsx) 파일이 다운로드되었습니다.');
+    }
+
+    function exportToCSV() {
+      const data = collectFormData();
+      const f = data.fields;
+      const flt = data.filters;
+      const csvRows = [
+        ['항목', '내용1', '내용2', '내용3'],
+        ['아파트명', f.aptName || '', '구분', (flt.projectType || []).join('/')],
+        ['주소', `${(flt.addressSigungu || []).join(' ')} ${(flt.addressDongEupMyeon || []).join(' ')} ${f.addressDetail || ''}`.trim(), '담당자', `${f.siteContactName || ''} ${f.siteContactPhone || ''}`],
+        ['등급/MOFD', (flt.telecomGrade || []).join('/'), `${(flt.mofdFiberMode || []).join('/')} ${(flt.mofdConnector || []).join('/')}`, `코어:${(flt.mofdCores || []).join(',')}`],
+        ['일정', `준공:${f.completionDate || ''}`, `입주:${f.moveInDate || ''}`, `입사점:${f.entryPointDate || ''} / 방화폼:${f.fireFoamDate || ''}`],
+        ['인입위치/코어', `${f.entryDong || ''}동 ${f.entryLine || ''}라인 ${f.entryFloor || ''}`, (flt.entryLocationTypes || []).join('/'), `${(flt.entryCoreMode || []).join('/')} ${(flt.entryCoreCapacity || []).join('/')}`],
+        ['메인RACK/전원', `${(flt.mainRackSpec || []).join('/')} ${(flt.mainRackColor || []).join('/')}`, `${(flt.powerSourceLocation || []).join('/')} ${(flt.powerWireSpec || []).join('/')}`, `${(flt.powerEquipType || []).join('/')} ${(flt.powerPanelType || []).join('/')}`],
+        ['특이사항', f.extraRemarks || '', '비번', f.doorPassword || '']
+      ];
+
+      data.lineRows.forEach((r, idx) => {
+        csvRows.push([`라인#${idx + 1}`, `${r.dong}동 ${r.line}라인`, (r.floors || []).join('/'), `${(r.enclosures || []).join('/')} | ${r.floorRange} | ${(r.equipments || []).join('/')}`]);
+      });
+
+      const csvContent = '\uFEFF' + csvRows
+        .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `아파트현장실사_${f.aptName || '현장'}_${(f.surveyDate || getTodayFormatted()).replace(/-/g, '')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV 파일이 다운로드되었습니다.');
+    }
+
+    function exportToJSON() {
+      const data = collectFormData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `아파트실사백업_${data.fields.aptName || '현장'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일이 저장되었습니다.');
+    }
+
+    function importFromJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          populateFormData(parsed);
+          saveCurrentDraft();
+          showToast('백업 파일 복원이 완료되었습니다.');
+        } catch {
+          showToast('유효하지 않은 백업 파일입니다.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function copySummaryToClipboard() {
+      const data = collectFormData();
+      const f = data.fields;
+      const flt = data.filters;
+      const addrFull = [
+        (flt.addressSigungu || []).join(' '),
+        (flt.addressDongEupMyeon || []).join(' '),
+        f.addressDetail || ''
+      ].filter(Boolean).join(' ');
+
+      const lines = [
+        `[아파트 공사 현장실사 보고]`,
+        `■ 아파트명: ${f.aptName || '-'} (${(flt.projectType || []).join('/') || '-'})`,
+        `■ 주소: ${addrFull || '-'}`,
+        `■ 담당자: ${f.siteContactName || '-'} (${f.siteContactPhone || '-'})`,
+        `■ 등급/MOFD: ${(flt.telecomGrade || []).join('/') || '-'} | ${(flt.mofdFiberMode || []).join('/')} ${(flt.mofdConnector || []).join('/')} 코어:${(flt.mofdCores || []).join(',') || '-'}`,
+        `■ 규모: ${f.bldgDongCount || 0}동 ${f.bldgFloorCount || 0}층 ${f.bldgUnitCount || 0}세대`,
+        `■ 일정: 준공(${f.completionDate || '-'}) / 입주(${f.moveInDate || '-'}) / 입사점(${f.entryPointDate || '-'}) / 방화폼(${f.fireFoamDate || '-'})`,
+        `■ 인입위치: ${f.entryDong || '-'}동 ${f.entryLine || '-'}라인 ${f.entryFloor || '-'} [${(flt.entryLocationTypes || []).join(',') || '-'}]`,
+        `■ 인입코어: ${(flt.entryCoreMode || []).join('/') || '-'} / ${(flt.entryCoreCapacity || []).join('/') || '-'}`,
+        `■ 메인RACK: ${(flt.mainRackSpec || []).join('/') || '-'} (${(flt.mainRackColor || []).join('/') || '-'})`,
+        `■ 전원: ${(flt.powerSourceLocation || []).join('/') || '-'} / ${(flt.powerWireSpec || []).join('/') || '-'} / ${(flt.powerEquipType || []).join('/') || '-'} / ${(flt.powerPanelType || []).join('/') || '-'}`,
+        `■ 비번/메모: ${f.doorPassword || '-'} / ${f.extraRemarks || '-'}`
+      ];
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('현장 실사 보고 요약이 클립보드에 복사되었습니다.');
+      } catch {
+        showToast('복사에 실패했습니다.', 'error');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    // =========================================================
+    // 펜글씨 텍스트화 (OCR & 양식 칸 반영)
+    // =========================================================
+    function getSelectedOcrSourceCanvas() {
+      const selected = document.querySelector('input[name="ocrTargetSource"]:checked')?.value || 'overlay';
+      if (selected === 'sketch') return document.getElementById('sketchCanvas');
+      if (selected === 'signature') return document.getElementById('signatureCanvas');
+      return document.getElementById('overlayPenCanvas');
+    }
+
+    function openOcrDrawer() {
+      document.getElementById('ocrDrawer').classList.remove('hidden');
+      lucide.createIcons();
+      refreshOcrPreview();
+    }
+
+    function closeOcrDrawer() {
+      document.getElementById('ocrDrawer').classList.add('hidden');
+    }
+
+    function buildPreprocessedCanvas(sourceCanvas, options = {}) {
+      if (!sourceCanvas || sourceCanvas.width === 0 || sourceCanvas.height === 0) return null;
+      const srcCtx = sourceCanvas.getContext('2d');
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const imgData = srcCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      let nonTransparentPixels = 0;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const alpha = data[(y * w + x) * 4 + 3];
+          if (alpha > 25) {
+            nonTransparentPixels++;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (nonTransparentPixels < 15 || maxX < minX || maxY < minY) return null;
+
+      const pad = options.padding || 28;
+      const cropX = Math.max(0, minX - pad);
+      const cropY = Math.max(0, minY - pad);
+      const cropW = Math.min(w - cropX, (maxX - minX + 1) + pad * 2);
+      const cropH = Math.min(h - cropY, (maxY - minY + 1) + pad * 2);
+
+      const targetScale = Math.min(3, Math.max(1.5, 360 / Math.max(cropH, 60)));
+      const outW = Math.min(1400, Math.max(120, Math.round(cropW * targetScale)));
+      const outH = Math.min(1200, Math.max(100, Math.round(cropH * targetScale)));
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      const outCtx = outCanvas.getContext('2d');
+
+      outCtx.fillStyle = '#ffffff';
+      outCtx.fillRect(0, 0, outW, outH);
+      outCtx.imageSmoothingEnabled = true;
+      outCtx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+
+      const processed = outCtx.getImageData(0, 0, outW, outH);
+      const px = processed.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const gray = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        const bin = gray < 215 ? 0 : 255;
+        px[i] = bin;
+        px[i + 1] = bin;
+        px[i + 2] = bin;
+        px[i + 3] = 255;
+      }
+      outCtx.putImageData(processed, 0, 0);
+      return outCanvas;
+    }
+
+    function refreshOcrPreview() {
+      const srcCanvas = getSelectedOcrSourceCanvas();
+      const previewImg = document.getElementById('ocrProcessedPreviewImg');
+      const emptyText = document.getElementById('ocrPreviewEmptyText');
+
+      const prepCanvas = buildPreprocessedCanvas(srcCanvas);
+      lastPreprocessedCanvas = prepCanvas;
+
+      if (!prepCanvas) {
+        previewImg.classList.add('hidden');
+        previewImg.removeAttribute('src');
+        emptyText.classList.remove('hidden');
+        return;
+      }
+
+      previewImg.src = prepCanvas.toDataURL('image/png');
+      previewImg.classList.remove('hidden');
+      emptyText.classList.add('hidden');
+    }
+
+    function runStrokeFallbackRecognition(prepCanvas) {
+      const ctx = prepCanvas.getContext('2d');
+      const w = prepCanvas.width;
+      const h = prepCanvas.height;
+      const img = ctx.getImageData(0, 0, w, h).data;
+      const visited = new Uint8Array(w * h);
+      let blockCount = 0;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = y * w + x;
+          if (visited[idx] || img[idx * 4] >= 128) continue;
+          const queue = [idx];
+          visited[idx] = 1;
+          let count = 0;
+          while (queue.length > 0) {
+            const cur = queue.pop();
+            const cx = cur % w;
+            const cy = (cur - cx) / w;
+            count++;
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = cx + dx;
+                const ny = cy + dy;
+                if (nx >= 0 && ny >= 0 && nx < w && ny < h) {
+                  const nIdx = ny * w + nx;
+                  if (!visited[nIdx] && img[nIdx * 4] < 128) {
+                    visited[nIdx] = 1;
+                    queue.push(nIdx);
+                  }
+                }
+              }
+            }
+          }
+          if (count >= 12) blockCount++;
+        }
+      }
+      return `[획 분석 폴백 결과 - ${blockCount}개 필기 획 블록 감지]\n위 상자에 직접 텍스트를 입력·수정 후 양식 칸에 반영하세요.`;
+    }
+
+    async function runHandwritingOCR() {
+      refreshOcrPreview();
+      if (!lastPreprocessedCanvas) {
+        showToast('인식할 펜글씨 획이 없습니다.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btnRunOcr');
+      const progressWrap = document.getElementById('ocrProgressWrap');
+      const progressLabel = document.getElementById('ocrProgressLabel');
+      const progressPercent = document.getElementById('ocrProgressPercent');
+      const progressBar = document.getElementById('ocrProgressBar');
+      const textArea = document.getElementById('ocrRecognizedText');
+      const lang = document.getElementById('ocrLangSelect').value || 'kor+eng';
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      progressWrap.classList.remove('hidden');
+      progressLabel.textContent = '손글씨 이미지 인식 중...';
+      progressPercent.textContent = '15%';
+      progressBar.style.width = '15%';
+
+      try {
+        if (typeof Tesseract === 'undefined' || !Tesseract.recognize) {
+          throw new Error('Tesseract 미로드');
+        }
+        const result = await Tesseract.recognize(lastPreprocessedCanvas.toDataURL('image/png'), lang, {
+          logger: (m) => {
+            if (m && typeof m.progress === 'number') {
+              const pct = Math.min(99, Math.max(15, Math.round(m.progress * 100)));
+              progressPercent.textContent = `${pct}%`;
+              progressBar.style.width = `${pct}%`;
+            }
+          }
+        });
+        const rawText = (result?.data?.text || '').trim();
+        textArea.value = rawText
+          ? (textArea.value.trim() ? `${textArea.value.trim()}\n${rawText}` : rawText)
+          : runStrokeFallbackRecognition(lastPreprocessedCanvas);
+        saveCurrentDraft();
+        showToast('손글씨 텍스트 변환이 완료되었습니다.');
+      } catch {
+        textArea.value = runStrokeFallbackRecognition(lastPreprocessedCanvas);
+        showToast('오프라인/제한 환경으로 획 분석 폴백 결과가 표시되었습니다.', 'warning');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+        setTimeout(() => progressWrap.classList.add('hidden'), 1000);
+      }
+    }
+
+    function copyOcrText() {
+      const val = document.getElementById('ocrRecognizedText').value || '';
+      if (!val.trim()) return;
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('텍스트가 클립보드에 복사되었습니다.');
+    }
+
+    function autoMapOcrTextToForm() {
+      const raw = (document.getElementById('ocrRecognizedText').value || '').trim();
+      if (!raw) {
+        showToast('먼저 텍스트를 인식하거나 입력하세요.', 'warning');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const unmatched = [];
+      let count = 0;
+
+      const setField = (fieldName, value) => {
+        const el = document.querySelector(`[data-field="${fieldName}"]`);
+        if (!el || !value) return false;
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      };
+
+      lines.forEach((line) => {
+        const clean = line.replace(/^[-•*·\d.)]+\s*/, '').trim();
+        const kv = clean.match(/^([가-힣a-zA-Z0-9\s/]+?)\s*[:：=]\s*(.+)$/);
+        const label = kv ? kv[1].trim() : '';
+        const val = kv ? kv[2].trim() : clean;
+
+        if (/아파트|단지|건물명/.test(label || clean) && setField('aptName', val)) { count++; return; }
+        if (/주소|번지/.test(label || clean) && setField('addressDetail', val)) { count++; return; }
+        if (/비번|비밀번호/.test(label || clean) && setField('doorPassword', val)) { count++; return; }
+        if (/실사자/.test(label || clean) && setField('surveyorName', val)) { count++; return; }
+        unmatched.push(clean);
+      });
+
+      if (unmatched.length > 0) {
+        const remarkEl = document.querySelector('[data-field="extraRemarks"]');
+        if (remarkEl) {
+          remarkEl.value = remarkEl.value ? `${remarkEl.value} / ${unmatched.join(' / ')}` : unmatched.join(' / ');
+          remarkEl.dispatchEvent(new Event('input', { bubbles: true }));
+          count++;
+        }
+      }
+
+      saveCurrentDraft();
+      showToast(`양식 칸에 반영되었습니다. (${count}건)`);
+    }
+
+    function applyOcrTextToSingleField(mode) {
+      const text = (document.getElementById('ocrRecognizedText').value || '').trim();
+      if (!text) return;
+      const fieldName = document.getElementById('ocrTargetFieldSelect').value;
+      const el = document.querySelector(`[data-field="${fieldName}"]`);
+      if (!el) return;
+      el.value = (mode === 'append' && el.value) ? `${el.value} ${text}` : text;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      saveCurrentDraft();
+      showToast('선택한 입력칸에 텍스트를 반영했습니다.');
+    }
+
+    // =========================================================
+    // 모달 & 토스트 유틸리티
+    // =========================================================
+    let confirmCallback = null;
+
+    function openConfirmModal(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-slate-700',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `px-4 py-2.5 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.success}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
