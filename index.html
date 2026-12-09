@@ -98,8 +98,15 @@
     #overlayPenCanvas.pen-active {
       pointer-events: auto;
       cursor: crosshair;
+      touch-action: none !important;
       box-shadow: inset 0 0 0 3px rgba(37, 99, 235, 0.35);
       border-radius: 0.75rem;
+    }
+
+    body.pen-scroll-locked,
+    body.pen-scroll-locked .table-scroll-wrap {
+      overflow: hidden !important;
+      touch-action: none !important;
     }
 
     .excel-table {
@@ -925,11 +932,11 @@
               <col style="width: 7%;" />
               <col style="width: 12%;" />
               <col style="width: 12%;" />
-              <col style="width: 12%;" />
+              <col style="width: 10%;" />
               <col style="width: 11%;" />
               <col style="width: 16%;" />
               <col style="width: 11%;" />
-              <col class="no-print" style="width: 4%;" />
+              <col class="no-print" style="width: 6%;" />
             </colgroup>
             <thead>
               <tr>
@@ -3265,13 +3272,15 @@
       if (mode === 'pen') {
         resizeAllCanvases(true);
         if (overlayCanvas) overlayCanvas.classList.add('pen-active');
+        document.body.classList.add('pen-scroll-locked');
         togglePenToolbar(true);
         if (btnPen) btnPen.className = 'flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-amber-500 text-slate-950 shadow-xs';
         if (btnKb) btnKb.className = 'flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white';
-        if (hintText) hintText.innerHTML = '<i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-400"></i> <span class="text-amber-300">현재 [펜필기 모드] · 양식 어느 칸이든 Apple Pencil/S펜으로 직접 필기 가능</span>';
-        showToast('펜필기 모드가 활성화되었습니다.');
+        if (hintText) hintText.innerHTML = '<i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-400"></i> <span class="text-amber-300">현재 [펜필기 모드] · 화면 스크롤 고정됨 (키보드 입력 전환 시 스크롤 가능)</span>';
+        showToast('펜필기 모드가 활성화되었습니다. (화면 스크롤 정지)');
       } else {
         if (overlayCanvas) overlayCanvas.classList.remove('pen-active');
+        document.body.classList.remove('pen-scroll-locked');
         if (btnKb) btnKb.className = 'flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs';
         if (btnPen) btnPen.className = 'flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white';
         if (hintText) hintText.innerHTML = '<i data-lucide="info" class="w-3.5 h-3.5"></i> 현재 [키보드 입력] 모드 · 약도/서명란은 언제든 펜필기 가능';
