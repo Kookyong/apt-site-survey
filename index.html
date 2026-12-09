@@ -1494,6 +1494,40 @@
     </div>
   </div>
 
+  <!-- MODAL: 방화폼 10일전 / 입주일 2주전 일정 임박 알림장 -->
+  <div id="scheduleAlertModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border-2 border-red-400 max-w-2xl w-full overflow-hidden flex flex-col max-h-[86vh]">
+      <div class="px-5 py-4 bg-red-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-white/20 text-white animate-pulse">
+            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg tracking-tight">현장 일정 임박 알림장 (방화폼 10일전 / 입주일 2주전)</h3>
+            <p class="text-xs text-red-100">방화폼 10일 이내 또는 입주일 14일(2주) 이내로 다가온 아파트 목록입니다.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeScheduleAlertModal()" class="p-1.5 rounded-lg hover:bg-red-700 text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="scheduleAlertListBody" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 bg-red-50/40 flex-1"></div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="text-slate-500 font-medium">* 아파트를 클릭하면 해당 현장실사 보고서를 바로 열람할 수 있습니다.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeScheduleAlertModal(true)" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold transition">
+            오늘 다시 보지 않기
+          </button>
+          <button type="button" onclick="closeScheduleAlertModal(false)" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold shadow-xs transition">
+            확인
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 컨테이너 -->
   <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -2945,6 +2979,7 @@
       document.getElementById('reportWorkspaceScreen').classList.add('hidden');
       renderDashboardSurveyList();
       updateSavedCountBadge();
+      checkAndShowScheduleAlerts(false);
       lucide.createIcons();
     }
 
@@ -2982,6 +3017,7 @@
       localStorage.setItem(STORAGE_SESSION_KEY, found.uid);
       updateMemberUI();
       showDashboardListScreen();
+      checkAndShowScheduleAlerts(true);
       showToast(`${found.name}(${found.loginId})님 환영합니다.`);
     }
 
@@ -3020,6 +3056,7 @@
       localStorage.setItem(STORAGE_SESSION_KEY, newMember.uid);
       updateMemberUI();
       showDashboardListScreen();
+      checkAndShowScheduleAlerts(true);
       showToast(`회원가입 완료! '${name}(${loginId})'님 환영합니다.`);
     }
 
@@ -3058,6 +3095,115 @@
       saveCurrentDraft();
       showReportWorkspaceScreen();
       showToast(`'${target.fields.aptName || '선택한 아파트'}' 보고서를 불러왔습니다. 수정 후 [수정저장]을 누르세요.`);
+    }
+
+    function parseLocalDateOnly(dateStr) {
+      if (!dateStr) return null;
+      const m = String(dateStr).trim().match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+      if (!m) return null;
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function getDaysUntilDate(dateStr) {
+      const target = parseLocalDateOnly(dateStr);
+      if (!target) return null;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function getScheduleAlertInfo(item) {
+      const f = (item && item.fields) || {};
+      const alerts = [];
+
+      const foamDays = getDaysUntilDate(f.fireFoamDate);
+      if (foamDays !== null && foamDays >= 0 && foamDays <= 10) {
+        alerts.push({
+          type: 'fireFoam',
+          label: foamDays === 0 ? '방화폼 D-DAY' : `방화폼 D-${foamDays}`,
+          detail: `방화폼 예정일: ${f.fireFoamDate} (${foamDays === 0 ? '오늘' : `${foamDays}일 전`})`
+        });
+      }
+
+      const moveDays = getDaysUntilDate(f.moveInDate);
+      if (moveDays !== null && moveDays >= 0 && moveDays <= 14) {
+        alerts.push({
+          type: 'moveIn',
+          label: moveDays === 0 ? '입주일 D-DAY' : `입주일 D-${moveDays}`,
+          detail: `입주 예정일: ${f.moveInDate} (${moveDays === 0 ? '오늘' : `${moveDays}일 전`})`
+        });
+      }
+
+      return {
+        isUrgent: alerts.length > 0,
+        alerts
+      };
+    }
+
+    let scheduleAlertShownInSession = false;
+
+    function checkAndShowScheduleAlerts(forceOpen = false) {
+      const list = getSavedSurveyList();
+      const urgentItems = list
+        .map((item) => ({ item, info: getScheduleAlertInfo(item) }))
+        .filter((entry) => entry.info.isUrgent);
+
+      if (urgentItems.length === 0) return;
+
+      const todayKey = 'apt_schedule_alert_dismissed_' + getTodayFormatted();
+      if (!forceOpen) {
+        if (scheduleAlertShownInSession) return;
+        if (sessionStorage.getItem(todayKey) === '1') return;
+      }
+
+      scheduleAlertShownInSession = true;
+      const bodyEl = document.getElementById('scheduleAlertListBody');
+      if (!bodyEl) return;
+
+      bodyEl.innerHTML = urgentItems.map(({ item, info }) => {
+        const f = item.fields || {};
+        const flt = item.filters || {};
+        const addrStr = [
+          (flt.addressSigungu || []).join(' '),
+          (flt.addressDongEupMyeon || []).join(' '),
+          f.addressDetail || ''
+        ].filter(Boolean).join(' ') || '주소 미입력';
+
+        const badgesHtml = info.alerts.map((a) => `
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-extrabold shadow-2xs">
+            ${escapeHtml(a.label)}
+          </span>
+        `).join('');
+
+        const detailsHtml = info.alerts.map((a) => `
+          <div class="text-xs font-bold text-red-800">• ${escapeHtml(a.detail)}</div>
+        `).join('');
+
+        return `
+          <div onclick="closeScheduleAlertModal(false); openSurveyReportFromDashboard('${item.id}');" class="p-3.5 rounded-xl bg-white hover:bg-red-50 border-2 border-red-300 shadow-xs cursor-pointer transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHtml(f.aptName || '(아파트명 미입력)')}</span>
+                ${badgesHtml}
+              </div>
+              <div class="text-xs text-slate-500">${escapeHtml(addrStr)} · 실사자: ${escapeHtml(f.surveyorName || item.authorName || '-')}</div>
+              <div class="pt-0.5 space-y-0.5">${detailsHtml}</div>
+            </div>
+            <span class="text-xs font-extrabold text-red-600 shrink-0 self-end sm:self-center">보고서 열기 →</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('scheduleAlertModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeScheduleAlertModal(dismissToday = false) {
+      if (dismissToday) {
+        sessionStorage.setItem('apt_schedule_alert_dismissed_' + getTodayFormatted(), '1');
+      }
+      document.getElementById('scheduleAlertModal').classList.add('hidden');
     }
 
     function renderDashboardSurveyList() {
@@ -3135,6 +3281,7 @@
       const rowsHtml = filtered.map((item, idx) => {
         const f = item.fields || {};
         const flt = item.filters || {};
+        const alertInfo = getScheduleAlertInfo(item);
         const typeStr = (flt.projectType || []).join('/') || '-';
         const addrStr = [
           (flt.addressSigungu || []).join(' '),
@@ -3147,30 +3294,41 @@
           ? `${item.authorName}${item.authorId ? `(${item.authorId})` : ''}`
           : (f.surveyorName || '미지정');
 
+        const urgentBadgesHtml = alertInfo.alerts.map((a) => `
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">
+            ${escapeHtml(a.label)}
+          </span>
+        `).join('');
+
+        const rowBgClass = alertInfo.isUrgent
+          ? 'bg-red-100/80 hover:bg-red-200/70 text-red-950'
+          : 'bg-white hover:bg-blue-50/70';
+
         return `
-          <tr onclick="openSurveyReportFromDashboard('${item.id}')" class="border-b border-slate-200 hover:bg-blue-50/70 transition cursor-pointer bg-white group">
-            <td class="px-3.5 py-3 text-center text-xs font-bold text-slate-500">${idx + 1}</td>
+          <tr onclick="openSurveyReportFromDashboard('${item.id}')" class="border-b border-slate-200 ${rowBgClass} transition cursor-pointer group">
+            <td class="px-3.5 py-3 text-center text-xs font-bold ${alertInfo.isUrgent ? 'text-red-700' : 'text-slate-500'}">${idx + 1}</td>
             <td class="px-3.5 py-3">
-              <div class="flex items-center gap-2">
-                <span class="font-extrabold text-slate-900 group-hover:text-blue-700 text-sm sm:text-base transition">${escapeHtml(f.aptName || '(아파트명 미입력)')}</span>
-                <span class="text-[11px] text-blue-600 font-semibold opacity-0 group-hover:opacity-100 transition">보고서 열기 →</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold ${alertInfo.isUrgent ? 'text-red-900 group-hover:text-red-700' : 'text-slate-900 group-hover:text-blue-700'} text-sm sm:text-base transition">${escapeHtml(f.aptName || '(아파트명 미입력)')}</span>
+                ${urgentBadgesHtml}
+                <span class="text-[11px] ${alertInfo.isUrgent ? 'text-red-700' : 'text-blue-600'} font-semibold opacity-0 group-hover:opacity-100 transition">보고서 열기 →</span>
               </div>
-              <div class="text-xs text-slate-500 mt-0.5">정보통신등급: ${escapeHtml(gradeStr)} · 첨부사진 ${(item.attachedPhotos || []).length}장</div>
+              <div class="text-xs ${alertInfo.isUrgent ? 'text-red-800/80' : 'text-slate-500'} mt-0.5">정보통신등급: ${escapeHtml(gradeStr)} · 방화폼: ${escapeHtml(f.fireFoamDate || '-')} · 입주일: ${escapeHtml(f.moveInDate || '-')}</div>
             </td>
             <td class="px-3.5 py-3 text-center">
               <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold ${typeStr === '신축' ? 'bg-emerald-100 text-emerald-800' : typeStr === '미인입' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
                 ${escapeHtml(typeStr)}
               </span>
             </td>
-            <td class="px-3.5 py-3 text-xs sm:text-sm text-slate-700">${escapeHtml(addrStr)}</td>
-            <td class="px-3.5 py-3 text-center text-xs sm:text-sm font-medium text-slate-700 whitespace-nowrap">${escapeHtml(scaleStr)}</td>
+            <td class="px-3.5 py-3 text-xs sm:text-sm ${alertInfo.isUrgent ? 'text-red-900 font-medium' : 'text-slate-700'}">${escapeHtml(addrStr)}</td>
+            <td class="px-3.5 py-3 text-center text-xs sm:text-sm font-medium ${alertInfo.isUrgent ? 'text-red-900' : 'text-slate-700'} whitespace-nowrap">${escapeHtml(scaleStr)}</td>
             <td class="px-3.5 py-3 text-center text-xs whitespace-nowrap">
-              <div class="font-bold text-sky-700">${escapeHtml(authorDisplay)}</div>
-              <div class="text-[11px] text-slate-400">실사일: ${escapeHtml(f.surveyDate || '-')}</div>
+              <div class="font-bold ${alertInfo.isUrgent ? 'text-red-800' : 'text-sky-700'}">${escapeHtml(authorDisplay)}</div>
+              <div class="text-[11px] ${alertInfo.isUrgent ? 'text-red-700/80' : 'text-slate-400'}">실사일: ${escapeHtml(f.surveyDate || '-')}</div>
             </td>
             <td class="px-3.5 py-3 text-center whitespace-nowrap" onclick="event.stopPropagation()">
               <div class="inline-flex items-center gap-1.5">
-                <button type="button" onclick="openSurveyReportFromDashboard('${item.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">보고서</button>
+                <button type="button" onclick="openSurveyReportFromDashboard('${item.id}')" class="px-3 py-1.5 rounded-lg ${alertInfo.isUrgent ? 'bg-red-600 hover:bg-red-500' : 'bg-blue-600 hover:bg-blue-500'} text-white text-xs font-bold transition">보고서</button>
                 <button type="button" onclick="duplicateSurveyFromDashboard('${item.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" title="복제">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                 </button>
@@ -3728,6 +3886,7 @@
       updateSavedCountBadge();
       if (!document.getElementById('surveyListScreen').classList.contains('hidden')) {
         renderDashboardSurveyList();
+        checkAndShowScheduleAlerts(false);
       }
       if (!document.getElementById('historyModal').classList.contains('hidden')) {
         renderHistoryList();
@@ -4140,6 +4299,7 @@
       const rowsHtml = filtered.map((item, idx) => {
         const f = item.fields || {};
         const flt = item.filters || {};
+        const alertInfo = getScheduleAlertInfo(item);
         const isCurrent = item.id === currentSurveyId;
         const typeStr = (flt.projectType || []).join('/') || '-';
         const addrStr = [
@@ -4153,30 +4313,43 @@
           ? `${item.authorName}${item.authorId ? `(${item.authorId})` : ''}`
           : (f.surveyorName || '미지정');
 
+        const urgentBadgesHtml = alertInfo.alerts.map((a) => `
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold">
+            ${escapeHtml(a.label)}
+          </span>
+        `).join('');
+
+        const rowHighlight = alertInfo.isUrgent
+          ? 'bg-red-100/80 hover:bg-red-200/70'
+          : isCurrent
+            ? 'bg-blue-50/70 hover:bg-blue-50'
+            : 'bg-white hover:bg-blue-50/50';
+
         return `
-          <tr class="border-b border-slate-200 hover:bg-blue-50/50 transition ${isCurrent ? 'bg-blue-50/70' : 'bg-white'}">
-            <td class="px-3 py-2.5 text-center text-xs font-bold text-slate-500">${idx + 1}</td>
+          <tr class="border-b border-slate-200 transition ${rowHighlight}">
+            <td class="px-3 py-2.5 text-center text-xs font-bold ${alertInfo.isUrgent ? 'text-red-700' : 'text-slate-500'}">${idx + 1}</td>
             <td class="px-3 py-2.5">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHtml(f.aptName || '(이름없음)')}</span>
+                <span class="font-bold ${alertInfo.isUrgent ? 'text-red-900' : 'text-slate-900'} text-xs sm:text-sm">${escapeHtml(f.aptName || '(이름없음)')}</span>
+                ${urgentBadgesHtml}
                 ${isCurrent ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white font-bold">작업중</span>' : ''}
               </div>
-              <div class="text-[11px] text-slate-500 mt-0.5">등급: ${escapeHtml(gradeStr)} · 사진 ${(item.attachedPhotos || []).length}장</div>
+              <div class="text-[11px] ${alertInfo.isUrgent ? 'text-red-800/80' : 'text-slate-500'} mt-0.5">등급: ${escapeHtml(gradeStr)} · 방화폼: ${escapeHtml(f.fireFoamDate || '-')} · 입주일: ${escapeHtml(f.moveInDate || '-')}</div>
             </td>
             <td class="px-3 py-2.5 text-center">
               <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold ${typeStr === '신축' ? 'bg-emerald-100 text-emerald-800' : typeStr === '미인입' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
                 ${escapeHtml(typeStr)}
               </span>
             </td>
-            <td class="px-3 py-2.5 text-xs text-slate-700">${escapeHtml(addrStr)}</td>
-            <td class="px-3 py-2.5 text-center text-xs font-medium text-slate-700 whitespace-nowrap">${escapeHtml(scaleStr)}</td>
+            <td class="px-3 py-2.5 text-xs ${alertInfo.isUrgent ? 'text-red-900 font-medium' : 'text-slate-700'}">${escapeHtml(addrStr)}</td>
+            <td class="px-3 py-2.5 text-center text-xs font-medium ${alertInfo.isUrgent ? 'text-red-900' : 'text-slate-700'} whitespace-nowrap">${escapeHtml(scaleStr)}</td>
             <td class="px-3 py-2.5 text-center text-xs text-slate-600 whitespace-nowrap">
-              <div class="font-semibold text-sky-700">${escapeHtml(authorDisplay)}</div>
+              <div class="font-semibold ${alertInfo.isUrgent ? 'text-red-800' : 'text-sky-700'}">${escapeHtml(authorDisplay)}</div>
               <div class="text-[11px] text-slate-400">실사일: ${escapeHtml(f.surveyDate || '-')}</div>
             </td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="loadSurveyFromList('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">열람/수정</button>
+                <button type="button" onclick="loadSurveyFromList('${item.id}')" class="px-2.5 py-1.5 rounded-lg ${alertInfo.isUrgent ? 'bg-red-600 hover:bg-red-500' : 'bg-blue-600 hover:bg-blue-500'} text-white text-xs font-bold transition">열람/수정</button>
                 <button type="button" onclick="duplicateSurveyInList('${item.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600" title="복제하여 새 현장 생성">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                 </button>
