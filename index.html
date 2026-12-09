@@ -25,7 +25,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script>
-    // Tailwind 폰트 패밀리 설정
     tailwind.config = {
       theme: {
         extend: {
@@ -39,11 +38,11 @@
 
   <style>
     html, body {
-      overscroll-behavior-x: none; /* iOS Safari / Android Chrome 좌우 스와이프 뒤로가기 오작동 방지 */
+      overscroll-behavior-x: none;
     }
     body {
       min-height: 100vh;
-      min-height: 100dvh; /* 모바일/아이패드 주소창 높이 변화 대응 */
+      min-height: 100dvh;
       background-color: #f1f5f9;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
@@ -51,18 +50,15 @@
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    /* 버튼/터치 요소 더블탭 확대 지연 제거 */
     button, label, select, input {
       touch-action: manipulation;
     }
 
-    /* 모바일/태블릿 가로 스크롤 부드럽게 처리 */
     .table-scroll-wrap {
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-x: contain;
     }
 
-    /* 상단 유틸리티 메뉴 가로 드래그 스크롤바 숨김 및 터치 스와이프 최적화 */
     .no-scrollbar {
       -ms-overflow-style: none;
       scrollbar-width: none;
@@ -81,7 +77,6 @@
       cursor: grabbing;
     }
 
-    /* 아이패드(Apple Pencil) & 안드로이드(S펜/터치) 필기 오버레이 스타일 */
     .pen-canvas {
       touch-action: pan-x pan-y pinch-zoom;
       user-select: none;
@@ -107,7 +102,6 @@
       border-radius: 0.75rem;
     }
 
-    /* 엑셀 스타일 실사 테이블 */
     .excel-table {
       width: 100%;
       border-collapse: collapse;
@@ -140,7 +134,7 @@
       border-radius: 6px;
       padding: 6px 8px;
       min-height: 40px;
-      font-size: 16px; /* iOS Safari / Android 포커스 시 자동 화면 확대 방지 */
+      font-size: 16px;
       line-height: 1.3;
       color: #0f172a;
       transition: all 0.15s ease;
@@ -166,7 +160,6 @@
       text-align: center;
     }
 
-    /* 필터 드롭다운 버튼 스타일 */
     .filter-trigger-btn {
       width: 100%;
       min-height: 42px;
@@ -193,7 +186,6 @@
       background-color: #f8fafc;
     }
 
-    /* 날짜 입력칸 & 캘린더 피커 버튼 */
     .date-picker-box {
       position: relative;
       display: flex;
@@ -235,7 +227,6 @@
       cursor: pointer;
     }
 
-    /* A4 인쇄 전용 스타일 */
     @media print {
       @page {
         size: A4 landscape;
@@ -303,9 +294,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- =========================================================
-       VIEW 0: 초기 전용 로그인 / 회원가입 게이트 화면
-  ========================================================= -->
+  <!-- VIEW 0: 초기 전용 로그인 / 회원가입 게이트 화면 -->
   <div id="authGateScreen" class="no-print fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden my-auto">
       <div class="px-6 py-5 bg-slate-950 text-white flex items-center gap-3 border-b border-slate-800">
@@ -319,7 +308,6 @@
       </div>
 
       <div class="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- 로그인 폼 -->
         <div class="space-y-4">
           <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
             <i data-lucide="log-in" class="w-4 h-4 text-blue-600"></i>
@@ -348,7 +336,6 @@
           </button>
         </div>
 
-        <!-- 신규 회원가입 폼 -->
         <div class="space-y-3.5 bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200">
           <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
             <i data-lucide="user-plus" class="w-4 h-4 text-emerald-600"></i>
@@ -382,9 +369,7 @@
     </div>
   </div>
 
-  <!-- =========================================================
-       VIEW 1: 로그인 후 메인 실사 목록 대시보드 화면
-  ========================================================= -->
+  <!-- VIEW 1: 로그인 후 메인 실사 목록 대시보드 화면 -->
   <div id="surveyListScreen" class="no-print hidden min-h-screen flex flex-col bg-slate-100">
     <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md" style="padding-top: env(safe-area-inset-top, 0px);">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -416,7 +401,6 @@
     </header>
 
     <div class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-4">
-      <!-- 상단 액션 바: 신규작성(보고서 신규등록) + 전체 목록 엑셀 -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
@@ -438,7 +422,6 @@
         </div>
       </div>
 
-      <!-- 검색 / 필터 / 정렬 바 -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
           <div class="relative flex-1 min-w-[200px] max-w-sm">
@@ -465,20 +448,15 @@
         </div>
       </div>
 
-      <!-- 실사 목록 테이블 컨테이너 -->
       <div id="dashListContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"></div>
     </div>
   </div>
 
-  <!-- =========================================================
-       VIEW 2: 아파트 공사 현장실사 보고서 작성/열람 화면
-  ========================================================= -->
+  <!-- VIEW 2: 아파트 공사 현장실사 보고서 작성/열람 화면 -->
   <div id="reportWorkspaceScreen" class="hidden flex-1 flex flex-col">
 
-  <!-- 상단 고정 툴바 -->
   <header class="no-print sticky top-0 z-40 bg-slate-900 text-white shadow-md" style="padding-top: env(safe-area-inset-top, 0px);">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-      <!-- 타이틀 & 목록복귀 -->
       <div class="flex items-center gap-2">
         <button type="button" onclick="showDashboardListScreen()" class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs sm:text-sm font-bold transition shrink-0" title="실사 목록 화면으로 돌아가기">
           <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -495,7 +473,6 @@
         </div>
       </div>
 
-      <!-- [키보드 입력] / [펜필기 모드] 전환 스위치 -->
       <div class="flex items-center gap-1.5 order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-start">
         <div class="flex items-center bg-slate-800 p-0.5 sm:p-1 rounded-xl border border-slate-700 shadow-inner">
           <button type="button" id="btnKeyboardMode" onclick="setInteractionMode('keyboard')" class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs">
@@ -514,7 +491,6 @@
         </button>
       </div>
 
-      <!-- 현장 목록 / 저장 / 신규 -->
       <div class="flex items-center gap-1.5 sm:gap-2 order-2 sm:order-3">
         <button type="button" id="btnMemberManage" onclick="openMemberModal()" class="flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-medium border border-slate-700 transition" title="로그인 및 회원관리 (ID/비밀번호 수정)">
           <i data-lucide="users" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400"></i>
@@ -538,7 +514,6 @@
       </div>
     </div>
 
-    <!-- Apple Pencil 필기 전용 도구 바 (기본 접힘, 버튼 또는 펜필기 모드 시 펼침) -->
     <div id="penToolbar" class="hidden bg-slate-800 border-t border-slate-700">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 sm:gap-2">
@@ -591,7 +566,6 @@
       </div>
     </div>
 
-    <!-- 서브 유틸리티 바 (상단 고정 + 모바일/아이패드 가로 드래그 스크롤 지원) -->
     <div class="bg-slate-950/90 border-t border-slate-800">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2 text-xs">
         <div class="hidden xl:flex items-center gap-2 text-slate-300 shrink-0">
@@ -648,14 +622,10 @@
     </div>
   </header>
 
-  <!-- 메인 실사 양식 영역 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-6 py-4 sm:py-6 print-container">
     <div id="surveyDocumentWrapper" class="relative bg-white rounded-xl shadow-lg border border-slate-300 p-3 sm:p-6 print-container">
-      
-      <!-- 양식 전체 위 Apple Pencil 직접 필기 투명 오버레이 Canvas -->
       <canvas id="overlayPenCanvas" class="pen-canvas"></canvas>
 
-      <!-- 문서 상단 타이틀 및 메타 -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b-2 border-slate-900 pb-3 mb-4 gap-2">
         <div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">아파트 공사 현장실사 보고서</h2>
@@ -677,9 +647,6 @@
         </div>
       </div>
 
-      <!-- =========================================================
-           SECTION 1: 아파트 공사 현장실사 메인 테이블 (1~10행)
-      ========================================================= -->
       <section class="mb-5">
         <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1.5 lg:hidden no-print">
           <span class="inline-flex items-center gap-1 font-medium text-blue-700">
@@ -700,7 +667,6 @@
               <col style="width: 14%;" />
             </colgroup>
             <tbody>
-              <!-- 1행: 아파트명 | 신축/미인입 | 건설사 및 관리사무소 | 성명 | 연락처 -->
               <tr>
                 <th class="excel-th">아파트명</th>
                 <td colspan="2">
@@ -718,7 +684,6 @@
                 </td>
               </tr>
 
-              <!-- 2행: 주소 | 시.군.구 | 동.읍.면 | 상세번지 | 담당자 | 성명 | 연락처 -->
               <tr>
                 <th class="excel-th">주 소</th>
                 <td>
@@ -739,7 +704,6 @@
                 </td>
               </tr>
 
-              <!-- 3행: 정보통신등급 | 1등급,특등급 | 건설사MOFD | 싱글,멀티 / SC/LC / 코어 1~10 -->
               <tr>
                 <th class="excel-th">정보통신등급</th>
                 <td>
@@ -755,7 +719,6 @@
                 </td>
               </tr>
 
-              <!-- 4행: 건물정보 -->
               <tr>
                 <th class="excel-th">건물정보</th>
                 <td>
@@ -775,7 +738,6 @@
                 </td>
               </tr>
 
-              <!-- 5행: 주거 (동 옆에 건물정보 층수 기준 층~층 드롭다운) -->
               <tr>
                 <th class="excel-th">주거</th>
                 <td>
@@ -795,7 +757,6 @@
                 </td>
               </tr>
 
-              <!-- 6행: 근생정보 -->
               <tr>
                 <th class="excel-th">근생정보</th>
                 <td>
@@ -815,7 +776,6 @@
                 </td>
               </tr>
 
-              <!-- 7행: 근생 (동 옆에 근생정보 층수 기준 층~층 드롭다운) -->
               <tr>
                 <th class="excel-th">근생</th>
                 <td>
@@ -835,7 +795,6 @@
                 </td>
               </tr>
 
-              <!-- 8행: 준공일 | 입주일 | 입사점 | 방화폼 -->
               <tr>
                 <th class="excel-th">준공일</th>
                 <td>
@@ -882,7 +841,6 @@
                 </td>
               </tr>
 
-              <!-- 9행: 인입위치 | 동 | 라인 | 층 | 인입장소 | 인입코어 -->
               <tr>
                 <th class="excel-th">인입위치</th>
                 <td>
@@ -912,7 +870,6 @@
                 </td>
               </tr>
 
-              <!-- 10행: 메인RACK | 색상 | 전원 | PM판넬/콘센트 | 분전함/계량기함 -->
               <tr>
                 <th class="excel-th">메인RACK</th>
                 <td>
@@ -940,9 +897,6 @@
         </div>
       </section>
 
-      <!-- =========================================================
-           SECTION 2: 동 / 라인별 EPS · TPS 및 패치판넬 구성
-      ========================================================= -->
       <section class="mb-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
@@ -981,16 +935,11 @@
                 <th class="excel-th no-print">관리</th>
               </tr>
             </thead>
-            <tbody id="lineTableBody">
-              <!-- JS로 동적 렌더링 -->
-            </tbody>
+            <tbody id="lineTableBody"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- =========================================================
-           SECTION 3: 현장 특이사항 및 점검 체크리스트 + 실사자 서명
-      ========================================================= -->
       <section class="mb-5">
         <div class="overflow-x-auto table-scroll-wrap rounded-lg">
           <table class="excel-table min-w-[760px]">
@@ -1046,9 +995,6 @@
         </div>
       </section>
 
-      <!-- =========================================================
-           SECTION 4: 현장 인입 경로 / MDF · EPS · TPS 배치 약도 스케치
-      ========================================================= -->
       <section class="mb-5 border-t-2 border-slate-900 pt-3 sketch-print-block">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div>
@@ -1082,9 +1028,6 @@
         </div>
       </section>
 
-      <!-- =========================================================
-           SECTION 5: 현장 사진 첨부 및 위치/층 라벨
-      ========================================================= -->
       <section class="border-t-2 border-slate-900 pt-3 photo-grid-print">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
@@ -1118,9 +1061,9 @@
       </section>
     </div>
   </main>
-  </div><!-- /#reportWorkspaceScreen -->
+  </div>
 
-  <!-- DRAWER: 펜글씨 텍스트화 (OCR & 양식 칸 반영) -->
+  <!-- DRAWER: 펜글씨 텍스트화 -->
   <div id="ocrDrawer" class="no-print fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex justify-end">
     <div class="bg-white w-full max-w-2xl h-full shadow-2xl border-l border-slate-200 flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
@@ -1279,7 +1222,6 @@
         </div>
       </div>
 
-      <!-- 검색 / 필터 / 정렬 컨트롤 바 -->
       <div class="px-4 py-3 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
           <div class="relative flex-1 min-w-[180px] max-w-xs">
@@ -1307,7 +1249,6 @@
         </div>
       </div>
 
-      <!-- 리스트 테이블 컨테이너 -->
       <div class="p-4 overflow-auto flex-1" id="historyListContainer"></div>
 
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
@@ -1322,7 +1263,7 @@
     </div>
   </div>
 
-  <!-- MODAL: 회원관리 (로그인 / 회원가입 / 내 ID·비밀번호 수정 / 전체 회원 관리) -->
+  <!-- MODAL: 회원관리 -->
   <div id="memberModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
@@ -1340,7 +1281,6 @@
         </button>
       </div>
 
-      <!-- 탭 메뉴 -->
       <div class="px-4 pt-3 bg-slate-100 border-b border-slate-200 flex flex-wrap gap-1.5 text-xs font-bold">
         <button type="button" id="tabBtnMyAccount" onclick="switchMemberTab('myAccount')" class="px-3.5 py-2 rounded-t-lg bg-white text-blue-600 border-t border-x border-slate-200">
           내 계정 / ID·비밀번호 수정
@@ -1354,7 +1294,6 @@
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
-        <!-- TAB 1: 내 계정 정보 및 ID/비밀번호 수정 -->
         <div id="memberTabMyAccount" class="space-y-4">
           <div id="loggedInProfileBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
@@ -1402,9 +1341,7 @@
           </div>
         </div>
 
-        <!-- TAB 2: 로그인 & 신규 회원가입 -->
         <div id="memberTabAuth" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- 로그인 카드 -->
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
             <h4 class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
               <i data-lucide="log-in" class="w-4 h-4 text-blue-600"></i>
@@ -1418,7 +1355,60 @@
               <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호</label>
               <input type="password" id="loginPwInput" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') loginMember()" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
             </div>
-      <!-- MODAL: 클라우드 전 직원 실시간 공유 설정 모달 -->
+            <button type="button" onclick="loginMember()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-xs transition">
+              로그인
+            </button>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <h4 class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="user-plus" class="w-4 h-4 text-emerald-600"></i>
+              <span>신규 회원가입</span>
+            </h4>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">아이디 (ID) *</label>
+                <input type="text" id="regIdInput" placeholder="영문/숫자" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호 *</label>
+                <input type="text" id="regPwInput" placeholder="비밀번호" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">성명 *</label>
+                <input type="text" id="regNameInput" placeholder="홍길동" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">소속 / 직급</label>
+                <input type="text" id="regDeptInput" placeholder="현장실사팀" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold" />
+              </div>
+            </div>
+            <button type="button" onclick="registerNewMember()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold shadow-xs transition">
+              회원가입 및 로그인
+            </button>
+          </div>
+        </div>
+
+        <div id="memberTabAdmin" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-600 font-medium">등록된 모든 직원의 ID·비밀번호·성명·권한을 직접 수정하고 저장할 수 있습니다.</p>
+            <button type="button" onclick="addBlankMemberRow()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>+ 직원 계정 추가</span>
+            </button>
+          </div>
+          <div id="memberAdminTableContainer" class="border border-slate-300 rounded-xl overflow-x-auto bg-white"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+        <span>변경된 회원 정보는 전 직원 기기에 실시간 반영됩니다.</span>
+        <button type="button" onclick="closeMemberModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-semibold hover:bg-slate-700">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 클라우드 전 직원 실시간 공유 설정 모달 -->
   <div id="cloudConfigModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
       <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
@@ -1490,22 +1480,33 @@
   <!-- 토스트 알림 컨테이너 -->
   <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Firebase SDK (실시간 회원관리 및 전체 회원 실사보고서 공유 동기화) -->
+  <!-- Firebase SDK -->
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const CUSTOM_CLOUD_CFG_KEY = 'apt_site_survey_custom_firebase_cfg_v1';
     const CUSTOM_CLOUD_GROUP_KEY = 'apt_site_survey_custom_group_v1';
+    const DEFAULT_GROUP_ID = 'apt-site-survey-team';
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBNXCtEiaxI0okpTx0kTj9q88AlkJTIs8E",
+      authDomain: "apt-site-survey.firebaseapp.com",
+      projectId: "apt-site-survey",
+      storageBucket: "apt-site-survey.firebasestorage.app",
+      messagingSenderId: "536993551270",
+      appId: "1:536993551270:web:93d935e970cc821d3a7567"
+    };
 
     window.__cloudBridge = {
       enabled: false,
       ready: false,
+      initPromise: null,
       db: null,
       unsubMembers: null,
       unsubSurveys: null,
-      appId: localStorage.getItem(CUSTOM_CLOUD_GROUP_KEY) || (typeof __app_id !== 'undefined' ? __app_id : 'apt-site-survey-shared'),
+      appId: localStorage.getItem(CUSTOM_CLOUD_GROUP_KEY) || DEFAULT_GROUP_ID,
       user: null,
       updateStatusBadges(isConnected, labelMsg) {
         const gateEl = document.getElementById('gateCloudStatusText');
@@ -1519,7 +1520,7 @@
             gateEl.textContent = `클라우드 실시간 공유 연결됨 (${this.appId})`;
             gateEl.className = 'font-bold text-emerald-700';
           }
-          if (dashLabel) dashLabel.textContent = `전직원 실시간 공유중`;
+          if (dashLabel) dashLabel.textContent = '전직원 실시간 공유중';
           if (dashBtn) dashBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 text-xs sm:text-sm font-bold border border-emerald-400/50 transition';
           if (modalState) {
             modalState.textContent = `✅ 전 직원 실시간 공유 활성화됨 (그룹: ${this.appId}) · 모든 직원의 회원가입 정보와 실사보고서가 실시간 동기화됩니다.`;
@@ -1555,6 +1556,25 @@
           }
         } catch (e) {
           console.warn('일괄 동기화 경고:', e);
+        }
+      },
+      async fetchMembersNow() {
+        try {
+          if (this.initPromise) {
+            await Promise.race([this.initPromise, new Promise((r) => setTimeout(r, 3500))]);
+          }
+          if (!this.enabled || !this.user || !this.db) return false;
+          const membersCol = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'members');
+          const snap = await getDocs(membersCol);
+          const remoteMembers = [];
+          snap.forEach((d) => remoteMembers.push(d.data()));
+          if (remoteMembers.length > 0 && typeof window.mergeRemoteMembers === 'function') {
+            window.mergeRemoteMembers(remoteMembers);
+          }
+          return true;
+        } catch (err) {
+          console.warn('최신 회원 목록 조회 경고:', err);
+          return false;
         }
       },
       async syncSurvey(surveyData) {
@@ -1603,7 +1623,7 @@
           if (this.unsubSurveys) { this.unsubSurveys(); this.unsubSurveys = null; }
 
           if (customGroupId) {
-            this.appId = customGroupId.replace(/[^a-zA-Z0-9_-]/g, '_') || 'apt-site-survey-shared';
+            this.appId = customGroupId.replace(/[^a-zA-Z0-9_-]/g, '_') || DEFAULT_GROUP_ID;
           }
 
           const existingApps = getApps();
@@ -1617,22 +1637,16 @@
           this.db = db;
           this.enabled = true;
 
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token && !localStorage.getItem(CUSTOM_CLOUD_CFG_KEY)) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
+          await signInAnonymously(auth);
+          this.user = auth.currentUser;
 
-          onAuthStateChanged(auth, async (user) => {
-            this.user = user;
-            if (!user) return;
+          if (this.user) {
             this.ready = true;
             this.updateStatusBadges(true);
 
-            // 기존 로컬 회원/보고서를 클라우드에 초기 병합 업로드
+            await this.fetchMembersNow();
             await this.syncAllLocalToCloud();
 
-            // 전체 직원 회원 계정 실시간 구독
             const membersCol = collection(db, 'artifacts', this.appId, 'public', 'data', 'members');
             this.unsubMembers = onSnapshot(membersCol, (snap) => {
               const remoteMembers = [];
@@ -1642,7 +1656,6 @@
               }
             }, (err) => console.warn('회원 목록 구독 오류:', err));
 
-            // 전체 직원 공유 실사보고서 실시간 구독
             const surveysCol = collection(db, 'artifacts', this.appId, 'public', 'data', 'shared_surveys');
             this.unsubSurveys = onSnapshot(surveysCol, (snap) => {
               const remoteSurveys = [];
@@ -1660,33 +1673,28 @@
                 window.mergeRemoteSurveys(remoteSurveys);
               }
             }, (err) => console.warn('공유 보고서 구독 오류:', err));
-          });
+          }
           return true;
         } catch (err) {
           console.error('Firebase 연결 오류:', err);
           this.enabled = false;
           this.ready = false;
-          this.updateStatusBadges(false, 'Firebase 연결 실패: 설정값 및 Firestore/익명로그인 활성화를 확인하세요.');
+          this.updateStatusBadges(false, 'Firebase 연결 실패: 콘솔에서 익명 로그인 및 Firestore 규칙을 확인하세요.');
           return false;
         }
       }
     };
 
-    (async () => {
+    window.__cloudBridge.initPromise = (async () => {
       try {
         const savedCustomCfg = localStorage.getItem(CUSTOM_CLOUD_CFG_KEY);
-        const savedGroup = localStorage.getItem(CUSTOM_CLOUD_GROUP_KEY);
+        const savedGroup = localStorage.getItem(CUSTOM_CLOUD_GROUP_KEY) || DEFAULT_GROUP_ID;
         if (savedCustomCfg) {
           const parsed = JSON.parse(savedCustomCfg);
           await window.__cloudBridge.connectWithConfig(parsed, savedGroup);
           return;
         }
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          await window.__cloudBridge.connectWithConfig(firebaseConfig, savedGroup);
-          return;
-        }
-        window.__cloudBridge.updateStatusBadges(false);
+        await window.__cloudBridge.connectWithConfig(DEFAULT_FIREBASE_CONFIG, savedGroup);
       } catch (e) {
         console.warn('로컬 공유 모드로 동작합니다:', e);
         window.__cloudBridge.updateStatusBadges(false);
@@ -1695,9 +1703,6 @@
   </script>
 
   <script>
-    // =========================================================
-    // 전역 상태 및 스토리지 상수
-    // =========================================================
     const STORAGE_CURRENT_KEY = 'apt_site_survey_current_v1';
     const STORAGE_LIST_KEY = 'apt_site_survey_list_v1';
     const STORAGE_MEMBERS_KEY = 'apt_site_survey_members_v1';
@@ -1707,7 +1712,6 @@
     let lineRows = [];
     let attachedPhotos = [];
 
-    // Apple Pencil 필기 상태
     let interactionMode = 'keyboard';
     let currentPenMode = 'pen';
     let currentPenColor = '#111827';
@@ -1720,117 +1724,21 @@
     let sketchGridEnabled = true;
     let lastPreprocessedCanvas = null;
 
-    // 시.군.구별 전체 동.읍.면 데이터 맵
     const REGION_DONG_MAP = {
-      '서울시 강남구': [
-        '개포1동', '개포2동', '개포3동', '개포4동', '개포동',
-        '논현1동', '논현2동', '논현동',
-        '대치1동', '대치2동', '대치4동', '대치동',
-        '도곡1동', '도곡2동', '도곡동',
-        '삼성1동', '삼성2동', '삼성동',
-        '세곡동', '수서동', '신사동', '압구정동',
-        '역삼1동', '역삼2동', '역삼동',
-        '율현동', '일원1동', '일원본동', '일원동',
-        '자곡동', '청담동'
-      ],
-      '서울시 서초구': [
-        '내곡동',
-        '반포1동', '반포2동', '반포3동', '반포4동', '반포본동', '반포동',
-        '방배1동', '방배2동', '방배3동', '방배4동', '방배본동', '방배동',
-        '서초1동', '서초2동', '서초3동', '서초4동', '서초동',
-        '신원동', '양재1동', '양재2동', '양재동',
-        '염곡동', '우면동', '원지동', '잠원동'
-      ],
-      '서울시 구로구': [
-        '가리봉동', '개봉1동', '개봉2동', '개봉3동', '개봉동',
-        '고척1동', '고척2동', '고척동',
-        '구로1동', '구로2동', '구로3동', '구로4동', '구로5동', '구로동',
-        '궁동', '신도림동',
-        '오류1동', '오류2동', '오류동',
-        '온수동', '천왕동', '항동'
-      ],
-      '서울시 금천구': [
-        '가산동',
-        '독산1동', '독산2동', '독산3동', '독산4동', '독산동',
-        '시흥1동', '시흥2동', '시흥3동', '시흥4동', '시흥5동', '시흥동'
-      ],
-      '경기도 광명시': [
-        '가학동', '광명1동', '광명2동', '광명3동', '광명4동', '광명5동', '광명6동', '광명7동', '광명동',
-        '노온사동', '소하1동', '소하2동', '소하동',
-        '옥길동', '일직동',
-        '철산1동', '철산2동', '철산3동', '철산4동', '철산동',
-        '하안1동', '하안2동', '하안3동', '하안4동', '하안동',
-        '학온동'
-      ],
-      '강원도 원주시': [
-        '문막읍',
-        '귀래면', '부론면', '소초면', '신림면', '지정면', '판부면', '호저면', '흥업면',
-        '가현동', '개운동', '관설동', '교항동', '단계동', '단구동', '명륜1동', '명륜2동', '명륜동',
-        '무실동', '반곡관설동', '반곡동', '봉산동', '소초동', '우산동', '원인동',
-        '인동', '일산동', '중앙동', '태장1동', '태장2동', '태장동',
-        '평원동', '학성동', '행구동'
-      ]
+      '서울시 강남구': ['개포1동', '개포2동', '개포3동', '개포4동', '개포동', '논현1동', '논현2동', '논현동', '대치1동', '대치2동', '대치4동', '대치동', '도곡1동', '도곡2동', '도곡동', '삼성1동', '삼성2동', '삼성동', '세곡동', '수서동', '신사동', '압구정동', '역삼1동', '역삼2동', '역삼동', '율현동', '일원1동', '일원본동', '일원동', '자곡동', '청담동'],
+      '서울시 서초구': ['내곡동', '반포1동', '반포2동', '반포3동', '반포4동', '반포본동', '반포동', '방배1동', '방배2동', '방배3동', '방배4동', '방배본동', '방배동', '서초1동', '서초2동', '서초3동', '서초4동', '서초동', '신원동', '양재1동', '양재2동', '양재동', '염곡동', '우면동', '원지동', '잠원동'],
+      '서울시 구로구': ['가리봉동', '개봉1동', '개봉2동', '개봉3동', '개봉동', '고척1동', '고척2동', '고척동', '구로1동', '구로2동', '구로3동', '구로4동', '구로5동', '구로동', '궁동', '신도림동', '오류1동', '오류2동', '오류동', '온수동', '천왕동', '항동'],
+      '서울시 금천구': ['가산동', '독산1동', '독산2동', '독산3동', '독산4동', '독산동', '시흥1동', '시흥2동', '시흥3동', '시흥4동', '시흥5동', '시흥동'],
+      '경기도 광명시': ['가학동', '광명1동', '광명2동', '광명3동', '광명4동', '광명5동', '광명6동', '광명7동', '광명동', '노온사동', '소하1동', '소하2동', '소하동', '옥길동', '일직동', '철산1동', '철산2동', '철산3동', '철산4동', '철산동', '하안1동', '하안2동', '하안3동', '하안4동', '하안동', '학온동'],
+      '강원도 원주시': ['문막읍', '귀래면', '부론면', '소초면', '신림면', '지정면', '판부면', '호저면', '흥업면', '가현동', '개운동', '관설동', '교항동', '단계동', '단구동', '명륜1동', '명륜2동', '명륜동', '무실동', '반곡관설동', '반곡동', '봉산동', '소초동', '우산동', '원인동', '인동', '일산동', '중앙동', '태장1동', '태장2동', '태장동', '평원동', '학성동', '행구동']
     };
 
-    // 기본 동/라인별 4행 생성
     function createDefaultLineRows() {
       return [
-        {
-          id: 'line_' + Date.now() + '_1',
-          dong: '101',
-          carrier: 'LGU+',
-          line: '1-2',
-          racks: ['1800랙'],
-          rackFloors: ['1층'],
-          floors: ['1층', '2층', '3층', '4층'],
-          enclosures: ['EPS', 'TPS'],
-          rangeStart: '1층',
-          rangeEnd: '10층',
-          floorRange: '1층~10층',
-          equipments: ['패치판넬', '패치판넬(reg)']
-        },
-        {
-          id: 'line_' + Date.now() + '_2',
-          dong: '101',
-          carrier: 'LGU+',
-          line: '3-4',
-          racks: ['1800랙'],
-          rackFloors: ['1층'],
-          floors: ['1층', '2층', '3층', '4층'],
-          enclosures: ['EPS', 'TPS'],
-          rangeStart: '1층',
-          rangeEnd: '10층',
-          floorRange: '1층~10층',
-          equipments: ['패치판넬']
-        },
-        {
-          id: 'line_' + Date.now() + '_3',
-          dong: '102',
-          carrier: 'LGU+',
-          line: '1-2',
-          racks: ['1800랙'],
-          rackFloors: ['1층'],
-          floors: ['1층', '2층', '3층', '4층'],
-          enclosures: ['EPS', 'TPS'],
-          rangeStart: '1층',
-          rangeEnd: '10층',
-          floorRange: '1층~10층',
-          equipments: ['패치판넬', '패치판넬(reg)']
-        },
-        {
-          id: 'line_' + Date.now() + '_4',
-          dong: '',
-          carrier: 'LGU+',
-          line: '',
-          racks: [],
-          rackFloors: [],
-          floors: [],
-          enclosures: [],
-          rangeStart: '',
-          rangeEnd: '',
-          floorRange: '',
-          equipments: []
-        }
+        { id: 'line_' + Date.now() + '_1', dong: '101', carrier: 'LGU+', line: '1-2', racks: ['1800랙'], rackFloors: ['1층'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬', '패치판넬(reg)'] },
+        { id: 'line_' + Date.now() + '_2', dong: '101', carrier: 'LGU+', line: '3-4', racks: ['1800랙'], rackFloors: ['1층'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬'] },
+        { id: 'line_' + Date.now() + '_3', dong: '102', carrier: 'LGU+', line: '1-2', racks: ['1800랙'], rackFloors: ['1층'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬', '패치판넬(reg)'] },
+        { id: 'line_' + Date.now() + '_4', dong: '', carrier: 'LGU+', line: '', racks: [], rackFloors: [], floors: [], enclosures: [], rangeStart: '', rangeEnd: '', floorRange: '', equipments: [] }
       ];
     }
 
@@ -1845,12 +1753,8 @@
     function formatPhoneNumber(val) {
       const digits = String(val || '').replace(/\D/g, '').slice(0, 11);
       if (digits.length < 4) return digits;
-      if (digits.length < 8) {
-        return `${digits.slice(0, 3)}-${digits.slice(3)}`;
-      }
-      if (digits.startsWith('02') && digits.length <= 10) {
-        return `${digits.slice(0, 2)}-${digits.slice(2, digits.length - 4)}-${digits.slice(-4)}`;
-      }
+      if (digits.length < 8) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      if (digits.startsWith('02') && digits.length <= 10) return `${digits.slice(0, 2)}-${digits.slice(2, digits.length - 4)}-${digits.slice(-4)}`;
       return `${digits.slice(0, 3)}-${digits.slice(3, digits.length - 4)}-${digits.slice(-4)}`;
     }
 
@@ -1863,28 +1767,22 @@
       }
     }
 
-    // 건물정보 층수 기준 층 목록 생성
     function getBuildingFloorOptions() {
       const floorInput = document.getElementById('bldgFloorCountInput');
       const count = parseInt(floorInput ? floorInput.value : '', 10);
       const maxFloor = (!isNaN(count) && count > 0) ? Math.min(count, 100) : 15;
       const opts = ['지하'];
-      for (let i = 1; i <= maxFloor; i++) {
-        opts.push(`${i}층`);
-      }
+      for (let i = 1; i <= maxFloor; i++) opts.push(`${i}층`);
       opts.push('옥탑');
       return opts;
     }
 
-    // 근생정보 층수 기준 층 목록 생성
     function getRetailFloorOptions() {
       const floorInput = document.getElementById('retailFloorCountInput');
       const count = parseInt(floorInput ? floorInput.value : '', 10);
       const maxFloor = (!isNaN(count) && count > 0) ? Math.min(count, 100) : 10;
       const opts = ['지하'];
-      for (let i = 1; i <= maxFloor; i++) {
-        opts.push(`${i}층`);
-      }
+      for (let i = 1; i <= maxFloor; i++) opts.push(`${i}층`);
       opts.push('옥탑');
       return opts;
     }
@@ -1931,9 +1829,6 @@
       });
     }
 
-    // =========================================================
-    // 필터 드롭다운 상태 및 팝오버 시스템
-    // =========================================================
     const filterState = {
       projectType: [],
       addressSigungu: [],
@@ -2090,7 +1985,6 @@
           </div>
         `;
 
-        // 옵션 변경 이벤트
         popover.querySelectorAll(`input[name="pop_${group}"]`).forEach((inp) => {
           inp.addEventListener('change', (e) => {
             e.stopPropagation();
@@ -2161,7 +2055,6 @@
           });
         });
 
-        // 전체 선택 버튼
         const selectAllBtn = popover.querySelector('[data-action="select-all"]');
         if (selectAllBtn) {
           selectAllBtn.addEventListener('click', (e) => {
@@ -2194,7 +2087,6 @@
           });
         }
 
-        // 초기화 버튼
         const clearBtn = popover.querySelector('[data-action="clear"]');
         if (clearBtn) {
           clearBtn.addEventListener('click', (e) => {
@@ -2246,7 +2138,6 @@
           });
         }
 
-        // 직접 입력 추가 버튼
         const addBtn = popover.querySelector('[data-action="add-custom"]');
         const customInp = popover.querySelector('[data-custom-input="true"]');
         if (addBtn && customInp) {
@@ -2319,7 +2210,6 @@
           });
         }
 
-        // 선택 완료 버튼
         const doneBtn = popover.querySelector('[data-action="done"]');
         if (doneBtn) {
           doneBtn.addEventListener('click', (e) => {
@@ -2332,7 +2222,6 @@
       renderPopoverBody();
       document.body.appendChild(popover);
 
-      // 모바일/태블릿/데스크톱 화면 경계 내 위치 자동 계산 (iOS/Android 가상 키보드 높이 반영)
       const vv = window.visualViewport;
       const vpWidth = vv ? vv.width : window.innerWidth;
       const vpHeight = vv ? vv.height : window.innerHeight;
@@ -2382,9 +2271,6 @@
       }
     }
 
-    // =========================================================
-    // 동 / 라인별 EPS · TPS 및 패치판넬 구성 테이블 렌더링 및 조작
-    // =========================================================
     function renderLineTable() {
       const tbody = document.getElementById('lineTableBody');
       if (!tbody) return;
@@ -2531,9 +2417,6 @@
       saveCurrentDraft();
     }
 
-    // =========================================================
-    // Apple Pencil / S펜 / 터치 고해상도 필기 패드 클래스
-    // =========================================================
     class ApplePencilPad {
       constructor(canvasId, options = {}) {
         this.canvas = document.getElementById(canvasId);
@@ -2724,9 +2607,6 @@
       }
     }
 
-    // =========================================================
-    // 플랫폼 감지 (Android / iOS iPhone / iPadOS 데스크톱UA 포함)
-    // =========================================================
     function detectDevicePlatform() {
       const ua = navigator.userAgent || '';
       const isIPadOS = (/iPad/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
@@ -2736,9 +2616,6 @@
       return { isIPadOS, isIPhone, isAndroid, isTouchOnly, isMobileOrTablet: isIPadOS || isIPhone || isAndroid };
     }
 
-    // =========================================================
-    // 초기화 (웹 / 안드로이드 / iOS / 아이패드 환경 자동 감지 및 최적화)
-    // =========================================================
     function initDraggableScrollbars() {
       document.querySelectorAll('.drag-scroll-bar, .table-scroll-wrap').forEach((el) => {
         let isDown = false;
@@ -2774,7 +2651,6 @@
           }
         });
 
-        // 드래그 직후 오클릭 방지
         el.addEventListener('click', (e) => {
           if (hasMoved) {
             e.preventDefault();
@@ -2792,7 +2668,6 @@
 
       const platform = detectDevicePlatform();
 
-      // 스타일러스(Apple Pencil / 갤럭시 S펜)가 없는 일반 스마트폰(Android/iPhone) 터치 환경 감지 시 손가락 필기 기본 허용
       if ((platform.isAndroid || platform.isIPhone) && platform.isTouchOnly) {
         const touchChk = document.getElementById('allowTouchDrawChk');
         if (touchChk) {
@@ -2802,7 +2677,6 @@
         }
       }
 
-      // iOS / iPadOS에서 기본 camera capture 호환성 보정
       if (platform.isIPhone || platform.isIPadOS) {
         document.querySelectorAll('input[type="file"][capture]').forEach((inp) => {
           inp.setAttribute('capture', 'environment');
@@ -2813,7 +2687,6 @@
       sketchPad = new ApplePencilPad('sketchCanvas', { placeholderId: 'sketchPlaceholder', onStrokeEnd: () => saveCurrentDraft() });
       signaturePad = new ApplePencilPad('signatureCanvas', { placeholderId: 'sigPlaceholder', onStrokeEnd: () => saveCurrentDraft() });
 
-      // 갤럭시 S펜 사이드 버튼(buttons === 32 또는 eraser pointer) 누른 상태 지우개 자동 전환 지원
       [overlayPad, sketchPad, signaturePad].forEach((pad) => {
         if (!pad || !pad.canvas) return;
         pad.canvas.addEventListener('pointerdown', (e) => {
@@ -2846,9 +2719,6 @@
       }
     });
 
-    // =========================================================
-    // 전 직원 클라우드 실시간 공유 연동 설정 모달 제어
-    // =========================================================
     function openCloudConfigModal() {
       const savedCfg = localStorage.getItem('apt_site_survey_custom_firebase_cfg_v1') || '';
       const savedGroup = localStorage.getItem('apt_site_survey_custom_group_v1') || (window.__cloudBridge?.appId || 'apt-site-survey-team');
@@ -2872,7 +2742,6 @@
       try {
         return JSON.parse(cleaned);
       } catch {
-        // JS 객체 리터럴 형식({ apiKey: "..." })을 JSON으로 변환 시도
         const jsonified = cleaned
           .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
           .replace(/'/g, '"')
@@ -2933,7 +2802,6 @@
       showToast('사용자 지정 클라우드 설정이 초기화되었습니다.');
     }
 
-    // 동일 브라우저 내 다른 탭 간 즉시 동기화 리스너
     window.addEventListener('storage', (e) => {
       if (e.key === STORAGE_MEMBERS_KEY) {
         updateMemberUI();
@@ -2949,9 +2817,6 @@
       }
     });
 
-    // =========================================================
-    // 화면 전환 제어 (로그인 게이트 <-> 실사목록 대시보드 <-> 보고서 화면)
-    // =========================================================
     function showAuthGateScreen() {
       document.getElementById('authGateScreen').classList.remove('hidden');
       document.getElementById('surveyListScreen').classList.add('hidden');
@@ -2976,7 +2841,7 @@
       lucide.createIcons();
     }
 
-    function loginFromGate() {
+    async function loginFromGate() {
       const idVal = (document.getElementById('gateLoginIdInput').value || '').trim();
       const pwVal = (document.getElementById('gateLoginPwInput').value || '').trim();
       if (!idVal || !pwVal) {
@@ -2984,8 +2849,15 @@
         return;
       }
 
-      const members = getMemberList();
-      const found = members.find((m) => m.loginId === idVal && m.password === pwVal);
+      let members = getMemberList();
+      let found = members.find((m) => m.loginId === idVal && m.password === pwVal);
+      if (!found && window.__cloudBridge && typeof window.__cloudBridge.fetchMembersNow === 'function') {
+        showToast('클라우드에서 최신 직원 정보를 확인 중입니다...');
+        await window.__cloudBridge.fetchMembersNow();
+        members = getMemberList();
+        found = members.find((m) => m.loginId === idVal && m.password === pwVal);
+      }
+
       if (!found) {
         showToast('아이디 또는 비밀번호가 일치하지 않습니다.', 'error');
         return;
@@ -3378,9 +3250,6 @@
       });
     }
 
-    // =========================================================
-    // 현장 사진 첨부 및 관리
-    // =========================================================
     function handlePhotoUpload(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
@@ -3482,9 +3351,6 @@
       saveCurrentDraft();
     }
 
-    // =========================================================
-    // 데이터 직렬화 / 복원 / 자동저장
-    // =========================================================
     function collectFormData() {
       const fields = {};
       document.querySelectorAll('[data-field]').forEach((el) => {
@@ -3596,29 +3462,6 @@
       }
     }
 
-    function loadCurrentDraft() {
-      const raw = localStorage.getItem(STORAGE_CURRENT_KEY);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          populateFormData(parsed);
-          return;
-        } catch (e) {
-          console.error('데이터 파싱 오류:', e);
-        }
-      }
-      populateFormData({
-        id: 'apt_' + Date.now(),
-        fields: { surveyDate: getTodayFormatted() },
-        filters: { mainRackSpec: ['1800일반'] },
-        lineRows: createDefaultLineRows(),
-        attachedPhotos: []
-      });
-    }
-
-    // =========================================================
-    // 회원관리 (로그인 / 회원가입 / ID·비밀번호 수정 / 전체 회원 관리)
-    // =========================================================
     let currentMember = null;
 
     function getMemberList() {
@@ -3747,6 +3590,7 @@
       Object.entries(tabs).forEach(([key, cfg]) => {
         const btn = document.getElementById(cfg.btn);
         const pane = document.getElementById(cfg.pane);
+        if (!btn || !pane) return;
         if (key === tabName) {
           btn.className = 'px-3.5 py-2 rounded-t-lg bg-white text-blue-600 border-t border-x border-slate-200';
           pane.classList.remove('hidden');
@@ -3771,12 +3615,10 @@
           loggedBox.classList.add('hidden');
           guestBox.classList.remove('hidden');
         }
-      } else if (tabName === 'admin') {
-        renderMemberAdminTable();
       }
     }
 
-    function loginMember() {
+    async function loginMember() {
       const idVal = (document.getElementById('loginIdInput').value || '').trim();
       const pwVal = (document.getElementById('loginPwInput').value || '').trim();
       if (!idVal || !pwVal) {
@@ -3784,8 +3626,14 @@
         return;
       }
 
-      const members = getMemberList();
-      const found = members.find((m) => m.loginId === idVal && m.password === pwVal);
+      let members = getMemberList();
+      let found = members.find((m) => m.loginId === idVal && m.password === pwVal);
+      if (!found && window.__cloudBridge && typeof window.__cloudBridge.fetchMembersNow === 'function') {
+        await window.__cloudBridge.fetchMembersNow();
+        members = getMemberList();
+        found = members.find((m) => m.loginId === idVal && m.password === pwVal);
+      }
+
       if (!found) {
         showToast('아이디 또는 비밀번호가 일치하지 않습니다.', 'error');
         return;
@@ -4009,9 +3857,6 @@
       });
     }
 
-    // =========================================================
-    // 실사 목록 저장 / 불러오기 / 삭제 / 신규작성 (전체 회원 공유)
-    // =========================================================
     function getSavedSurveyList() {
       try {
         return JSON.parse(localStorage.getItem(STORAGE_LIST_KEY) || '[]');
@@ -4320,9 +4165,6 @@
       });
     }
 
-    // =========================================================
-    // 내보내기 (PNG / XLSX / CSV / JSON / 카톡 요약복사)
-    // =========================================================
     async function exportAsPNG() {
       if (typeof html2canvas === 'undefined') {
         showToast('이미지 캡처 라이브러리를 불러오는 중입니다.', 'warning');
@@ -4532,9 +4374,6 @@
       }
     }
 
-    // =========================================================
-    // 펜글씨 텍스트화 (OCR & 양식 칸 반영)
-    // =========================================================
     function getSelectedOcrSourceCanvas() {
       const selected = document.querySelector('input[name="ocrTargetSource"]:checked')?.value || 'overlay';
       if (selected === 'sketch') return document.getElementById('sketchCanvas');
@@ -4794,9 +4633,6 @@
       showToast('선택한 입력칸에 텍스트를 반영했습니다.');
     }
 
-    // =========================================================
-    // 모달 & 토스트 유틸리티
-    // =========================================================
     let confirmCallback = null;
 
     function openConfirmModal(title, message, onOk) {
