@@ -918,16 +918,16 @@
         </div>
 
         <div class="overflow-x-auto table-scroll-wrap rounded-lg">
-          <table class="excel-table min-w-[1120px]">
+          <table class="excel-table min-w-[1200px]">
             <colgroup>
-              <col style="width: 9%;" />
               <col style="width: 8%;" />
-              <col style="width: 8%;" />
+              <col style="width: 7%;" />
+              <col style="width: 7%;" />
               <col style="width: 12%;" />
-              <col style="width: 13%;" />
-              <col style="width: 13%;" />
+              <col style="width: 12%;" />
+              <col style="width: 12%;" />
               <col style="width: 11%;" />
-              <col style="width: 11%;" />
+              <col style="width: 16%;" />
               <col style="width: 11%;" />
               <col class="no-print" style="width: 4%;" />
             </colgroup>
@@ -938,8 +938,8 @@
                 <th class="excel-th">라인</th>
                 <th class="excel-th">RACK</th>
                 <th class="excel-th">전원</th>
-                <th class="excel-th">HUB단자 / FDF함</th>
-                <th class="excel-th">함체 (중복선택)</th>
+                <th class="excel-th">단자함</th>
+                <th class="excel-th">함체</th>
                 <th class="excel-th">구간 (층~층)</th>
                 <th class="excel-th">패치판넬 / 장비 구성</th>
                 <th class="excel-th no-print">관리</th>
@@ -4368,7 +4368,7 @@
         ['메인RACK', `${(flt.mainRackSpec || []).join(',')} / ${(flt.mainRackColor || []).join(',')}`, '전원', `${(flt.powerSourceLocation || []).join(',')} / ${(flt.powerWireSpec || []).join(',')} / ${(flt.powerEquipType || []).join(',')} / ${(flt.powerPanelType || []).join(',')}`],
         [],
         ['[동/라인별 EPS·TPS 및 패치판넬 구성]'],
-        ['통신사', '동', '라인', 'RACK', '전원', 'HUB단자/FDF함', '함체', '구간', '패치판넬/장비']
+        ['통신사', '동', '라인', 'RACK', '전원', '단자함', '함체', '구간', '패치판넬/장비']
       ];
 
       data.lineRows.forEach((r) => {
@@ -4499,7 +4499,7 @@
           const encPart = (r.enclosures || []).join(',') || '-';
           const rangePart = r.floorRange || '-';
           const equipPart = (r.equipments || []).join(',') || '-';
-          return `  ${idx + 1}. [${r.carrier || 'LGU+'}] ${r.dong || '-'}동 ${r.line || '-'}라인 | RACK(${rackPart}) | 전원(${powerPart}) | HUB/FDF(${hubPart}) | 함체(${encPart}) | 구간(${rangePart}) | 장비(${equipPart})`;
+          return `  ${idx + 1}. [${r.carrier || 'LGU+'}] ${r.dong || '-'}동 ${r.line || '-'}라인 | RACK(${rackPart}) | 전원(${powerPart}) | 단자함(${hubPart}) | 함체(${encPart}) | 구간(${rangePart}) | 장비(${equipPart})`;
         });
 
       const lines = [
