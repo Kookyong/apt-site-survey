@@ -292,14 +292,21 @@
       </div>
 
       <!-- [키보드 입력] / [펜필기 모드] 전환 스위치 -->
-      <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 shadow-inner">
-        <button type="button" id="btnKeyboardMode" onclick="setInteractionMode('keyboard')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs">
-          <i data-lucide="keyboard" class="w-4 h-4"></i>
-          <span>키보드 입력</span>
-        </button>
-        <button type="button" id="btnPenMode" onclick="setInteractionMode('pen')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">
-          <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400"></i>
-          <span>펜필기 모드</span>
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 shadow-inner">
+          <button type="button" id="btnKeyboardMode" onclick="setInteractionMode('keyboard')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-xs">
+            <i data-lucide="keyboard" class="w-4 h-4"></i>
+            <span>키보드 입력</span>
+          </button>
+          <button type="button" id="btnPenMode" onclick="setInteractionMode('pen')" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">
+            <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400"></i>
+            <span>펜필기 모드</span>
+          </button>
+        </div>
+        <button type="button" id="btnTogglePenToolbar" onclick="togglePenToolbar()" class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition" title="펜 도구 바 숨김/펼치기">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="penToolbarToggleLabel">펜도구 펼치기</span>
+          <i id="penToolbarToggleIcon" data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
         </button>
       </div>
 
@@ -322,8 +329,8 @@
       </div>
     </div>
 
-    <!-- Apple Pencil 필기 전용 도구 바 -->
-    <div id="penToolbar" class="bg-slate-800 border-t border-slate-700">
+    <!-- Apple Pencil 필기 전용 도구 바 (기본 접힘, 버튼 또는 펜필기 모드 시 펼침) -->
+    <div id="penToolbar" class="hidden bg-slate-800 border-t border-slate-700">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 sm:gap-2">
           <span class="text-[11px] font-bold text-slate-400 mr-0.5 hidden sm:inline">펜 도구:</span>
@@ -740,21 +747,25 @@
         </div>
 
         <div class="overflow-x-auto table-scroll-wrap rounded-lg">
-          <table class="excel-table min-w-[820px]">
+          <table class="excel-table min-w-[1000px]">
             <colgroup>
-              <col style="width: 11%;" />
-              <col style="width: 11%;" />
-              <col style="width: 18%;" />
-              <col style="width: 15%;" />
-              <col style="width: 17%;" />
-              <col style="width: 22%;" />
-              <col class="no-print" style="width: 6%;" />
+              <col style="width: 10%;" />
+              <col style="width: 9%;" />
+              <col style="width: 9%;" />
+              <col style="width: 13%;" />
+              <col style="width: 14%;" />
+              <col style="width: 12%;" />
+              <col style="width: 14%;" />
+              <col style="width: 14%;" />
+              <col class="no-print" style="width: 5%;" />
             </colgroup>
             <thead>
               <tr>
+                <th class="excel-th">통신사</th>
                 <th class="excel-th">동</th>
                 <th class="excel-th">라인</th>
-                <th class="excel-th">해당 층 (건물층수 연동)</th>
+                <th class="excel-th">RACK</th>
+                <th class="excel-th">HUB단자 / FDF함</th>
                 <th class="excel-th">함체 (중복선택)</th>
                 <th class="excel-th">구간 (층~층)</th>
                 <th class="excel-th">패치판넬 / 장비 구성</th>
@@ -1193,7 +1204,10 @@
         {
           id: 'line_' + Date.now() + '_1',
           dong: '101',
+          carrier: 'LGU+',
           line: '1-2',
+          racks: ['1800랙'],
+          rackFloors: ['1층'],
           floors: ['1층', '2층', '3층', '4층'],
           enclosures: ['EPS', 'TPS'],
           rangeStart: '1층',
@@ -1204,7 +1218,10 @@
         {
           id: 'line_' + Date.now() + '_2',
           dong: '101',
+          carrier: 'LGU+',
           line: '3-4',
+          racks: ['1800랙'],
+          rackFloors: ['1층'],
           floors: ['1층', '2층', '3층', '4층'],
           enclosures: ['EPS', 'TPS'],
           rangeStart: '1층',
@@ -1215,7 +1232,10 @@
         {
           id: 'line_' + Date.now() + '_3',
           dong: '102',
+          carrier: 'LGU+',
           line: '1-2',
+          racks: ['1800랙'],
+          rackFloors: ['1층'],
           floors: ['1층', '2층', '3층', '4층'],
           enclosures: ['EPS', 'TPS'],
           rangeStart: '1층',
@@ -1226,7 +1246,10 @@
         {
           id: 'line_' + Date.now() + '_4',
           dong: '',
+          carrier: 'LGU+',
           line: '',
+          racks: [],
+          rackFloors: [],
           floors: [],
           enclosures: [],
           rangeStart: '',
@@ -1309,6 +1332,15 @@
       });
 
       lineRows.forEach((row, idx) => {
+        if (Array.isArray(row.rackFloors)) {
+          row.rackFloors = row.rackFloors.filter((f) => validSet.has(f) || !/^\d+층$/.test(f));
+        }
+        const rackFloorKey = `lineRackFloors_${idx}`;
+        if (filterState[rackFloorKey]) {
+          filterState[rackFloorKey] = [...row.rackFloors];
+          const rackFloorContainer = document.querySelector(`[data-filter-group="${rackFloorKey}"]`);
+          if (rackFloorContainer) renderFilterTrigger(rackFloorContainer);
+        }
         if (Array.isArray(row.floors)) {
           row.floors = row.floors.filter((f) => validSet.has(f) || !/^\d+층$/.test(f));
         }
@@ -1374,6 +1406,7 @@
       if (
         group === 'resFloorStart' ||
         group === 'resFloorEnd' ||
+        group.startsWith('lineRackFloors_') ||
         group.startsWith('lineFloors_') ||
         group.startsWith('lineRangeStart_') ||
         group.startsWith('lineRangeEnd_')
@@ -1498,6 +1531,14 @@
                 if (dongContainer) renderFilterTrigger(dongContainer);
               }
 
+              if (group.startsWith('lineCarrier_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) {
+                  lineRows[rowIdx].carrier = inp.checked ? val : 'LGU+';
+                  if (!inp.checked) filterState[group] = ['LGU+'];
+                }
+              }
+
               if (group.startsWith('lineRangeStart_') || group.startsWith('lineRangeEnd_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
                 if (lineRows[rowIdx]) {
@@ -1518,9 +1559,17 @@
               else curSet.delete(val);
               filterState[group] = Array.from(curSet);
 
+              if (group.startsWith('lineRackFloors_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].rackFloors = [...filterState[group]];
+              }
               if (group.startsWith('lineFloors_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
                 if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...filterState[group]];
+              }
+              if (group.startsWith('lineRacks_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].racks = [...filterState[group]];
               }
               if (group.startsWith('lineEnclosures_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
@@ -1532,6 +1581,7 @@
               }
 
               renderFilterTrigger(container);
+              renderPopoverBody();
               saveCurrentDraft();
             }
           });
@@ -1544,9 +1594,17 @@
             e.stopPropagation();
             const allOpts = getOptionsForFilterGroup(container);
             filterState[group] = [...allOpts];
+            if (group.startsWith('lineRackFloors_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].rackFloors = [...allOpts];
+            }
             if (group.startsWith('lineFloors_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
               if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...allOpts];
+            }
+            if (group.startsWith('lineRacks_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].racks = [...allOpts];
             }
             if (group.startsWith('lineEnclosures_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
@@ -1573,9 +1631,22 @@
               const dongContainer = document.querySelector('[data-filter-group="addressDongEupMyeon"]');
               if (dongContainer) renderFilterTrigger(dongContainer);
             }
+            if (group.startsWith('lineCarrier_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].carrier = 'LGU+';
+              filterState[group] = ['LGU+'];
+            }
+            if (group.startsWith('lineRackFloors_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].rackFloors = [];
+            }
             if (group.startsWith('lineFloors_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
               if (lineRows[rowIdx]) lineRows[rowIdx].floors = [];
+            }
+            if (group.startsWith('lineRacks_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].racks = [];
             }
             if (group.startsWith('lineEnclosures_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
@@ -1617,6 +1688,10 @@
 
             if (mode === 'single') {
               filterState[group] = [newVal];
+              if (group.startsWith('lineCarrier_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].carrier = newVal;
+              }
               if (group.startsWith('lineRangeStart_') || group.startsWith('lineRangeEnd_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
                 if (lineRows[rowIdx]) {
@@ -1634,9 +1709,17 @@
               const cur = new Set(filterState[group] || []);
               cur.add(newVal);
               filterState[group] = Array.from(cur);
+              if (group.startsWith('lineRackFloors_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].rackFloors = [...filterState[group]];
+              }
               if (group.startsWith('lineFloors_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
                 if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...filterState[group]];
+              }
+              if (group.startsWith('lineRacks_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].racks = [...filterState[group]];
               }
               if (group.startsWith('lineEnclosures_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
@@ -1729,6 +1812,9 @@
       tbody.innerHTML = '';
 
       lineRows.forEach((row, index) => {
+        if (!row.carrier) row.carrier = 'LGU+';
+        if (!Array.isArray(row.racks)) row.racks = [];
+        if (!Array.isArray(row.rackFloors)) row.rackFloors = [];
         if (!Array.isArray(row.floors)) row.floors = [];
         if (!Array.isArray(row.enclosures)) row.enclosures = [];
         if (!Array.isArray(row.equipments)) row.equipments = [];
@@ -1739,12 +1825,18 @@
           row.rangeEnd = (parts[1] || '').trim();
         }
 
+        const carrierGroup = `lineCarrier_${index}`;
+        const rackGroup = `lineRacks_${index}`;
+        const rackFloorGroup = `lineRackFloors_${index}`;
         const floorGroup = `lineFloors_${index}`;
         const encGroup = `lineEnclosures_${index}`;
         const startGroup = `lineRangeStart_${index}`;
         const endGroup = `lineRangeEnd_${index}`;
         const equipGroup = `lineEquipments_${index}`;
 
+        filterState[carrierGroup] = [row.carrier];
+        filterState[rackGroup] = [...row.racks];
+        filterState[rackFloorGroup] = [...row.rackFloors];
         filterState[floorGroup] = [...row.floors];
         filterState[encGroup] = [...row.enclosures];
         filterState[startGroup] = row.rangeStart ? [row.rangeStart] : [];
@@ -1753,6 +1845,9 @@
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
+          <td>
+            <div class="filter-dropdown" data-filter-group="${carrierGroup}" data-mode="single" data-options="LGU+,KT,SKB" data-allow-custom="true" data-placeholder="LGU+"></div>
+          </td>
           <td>
             <div class="flex items-center gap-1">
               <input type="text" value="${escapeHtml(row.dong || '')}" oninput="updateLineRow(${index}, 'dong', this.value)" placeholder="101" class="excel-input excel-input-center font-bold" />
@@ -1766,7 +1861,13 @@
             </div>
           </td>
           <td>
-            <div class="filter-dropdown" data-filter-group="${floorGroup}" data-mode="multi" data-allow-custom="true" data-placeholder="해당 층 선택"></div>
+            <div class="space-y-1">
+              <div class="filter-dropdown" data-filter-group="${rackFloorGroup}" data-mode="multi" data-allow-custom="true" data-placeholder="RACK 층수 (건물연동)"></div>
+              <div class="filter-dropdown" data-filter-group="${rackGroup}" data-mode="multi" data-options="슬림랙,700랙,1200랙,1700슬림,1800랙,2000랙" data-allow-custom="true" data-placeholder="RACK 규격"></div>
+            </div>
+          </td>
+          <td>
+            <div class="filter-dropdown" data-filter-group="${floorGroup}" data-mode="multi" data-allow-custom="true" data-placeholder="층 선택 (건물층수 연동)"></div>
           </td>
           <td>
             <div class="filter-dropdown" data-filter-group="${encGroup}" data-mode="multi" data-options="EPS,TPS,MDF,IDF단자함,건설사랙" data-allow-custom="true" data-placeholder="함체 중복선택"></div>
@@ -1814,7 +1915,10 @@
       lineRows.push({
         id: 'line_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         dong: '',
+        carrier: 'LGU+',
         line: '',
+        racks: [],
+        rackFloors: [],
         floors: [],
         enclosures: [],
         rangeStart: '',
@@ -2095,6 +2199,7 @@
       if (mode === 'pen') {
         resizeAllCanvases(true);
         overlayCanvas.classList.add('pen-active');
+        setPenToolbarVisible(true);
         btnPen.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-amber-500 text-slate-950 shadow-xs';
         btnKb.className = 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white';
         hintText.innerHTML = '<i data-lucide="pen-tool" class="w-3.5 h-3.5 text-amber-400"></i> <span class="text-amber-300">현재 [펜필기 모드] · 양식 어느 칸이든 Apple Pencil로 직접 필기 가능</span>';
@@ -2106,6 +2211,33 @@
         hintText.innerHTML = '<i data-lucide="info" class="w-3.5 h-3.5"></i> 현재 [키보드 입력] 모드 · 약도/서명란은 언제든 펜필기 가능';
       }
       lucide.createIcons();
+    }
+
+    // 펜 도구 바 숨김 / 펼치기 제어
+    let isPenToolbarExpanded = false;
+
+    function setPenToolbarVisible(visible) {
+      isPenToolbarExpanded = Boolean(visible);
+      const toolbar = document.getElementById('penToolbar');
+      const label = document.getElementById('penToolbarToggleLabel');
+      const icon = document.getElementById('penToolbarToggleIcon');
+      if (!toolbar) return;
+
+      if (isPenToolbarExpanded) {
+        toolbar.classList.remove('hidden');
+        if (label) label.textContent = '펜도구 숨기기';
+        if (icon) icon.setAttribute('data-lucide', 'chevron-up');
+      } else {
+        toolbar.classList.add('hidden');
+        if (label) label.textContent = '펜도구 펼치기';
+        if (icon) icon.setAttribute('data-lucide', 'chevron-down');
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      setTimeout(() => resizeAllCanvases(true), 50);
+    }
+
+    function togglePenToolbar() {
+      setPenToolbarVisible(!isPenToolbarExpanded);
     }
 
     function selectPenTool(mode, colorOrType) {
@@ -2309,7 +2441,7 @@
 
       const filters = {};
       Object.keys(filterState).forEach((group) => {
-        if (!group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
+        if (!group.startsWith('lineCarrier_') && !group.startsWith('lineRacks_') && !group.startsWith('lineRackFloors_') && !group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
           filters[group] = getFilterGroupValues(group);
         }
       });
@@ -2358,7 +2490,7 @@
 
       const savedFilters = data.filters || {};
       Object.keys(filterState).forEach((group) => {
-        if (!group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
+        if (!group.startsWith('lineCarrier_') && !group.startsWith('lineRacks_') && !group.startsWith('lineRackFloors_') && !group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
           setFilterGroupValues(group, savedFilters[group] !== undefined ? savedFilters[group] : filterState[group]);
         }
       });
@@ -2769,13 +2901,19 @@
         ['메인RACK', `${(flt.mainRackSpec || []).join(',')} / ${(flt.mainRackColor || []).join(',')}`, '전원', `${(flt.powerSourceLocation || []).join(',')} / ${(flt.powerWireSpec || []).join(',')} / ${(flt.powerEquipType || []).join(',')} / ${(flt.powerPanelType || []).join(',')}`],
         [],
         ['[동/라인별 EPS·TPS 및 패치판넬 구성]'],
-        ['동', '라인', '해당층', '함체', '구간', '패치판넬/장비']
+        ['통신사', '동', '라인', 'RACK', 'HUB단자/FDF함', '함체', '구간', '패치판넬/장비']
       ];
 
       data.lineRows.forEach((r) => {
+        const rackStr = [
+          (r.racks || []).join(', '),
+          (r.rackFloors && r.rackFloors.length > 0) ? `(${r.rackFloors.join(', ')})` : ''
+        ].filter(Boolean).join(' ');
         rows.push([
+          r.carrier || 'LGU+',
           r.dong || '',
           r.line || '',
+          rackStr,
           (r.floors || []).join(', '),
           (r.enclosures || []).join(', '),
           r.floorRange || '',
@@ -2811,7 +2949,11 @@
       ];
 
       data.lineRows.forEach((r, idx) => {
-        csvRows.push([`라인#${idx + 1}`, `${r.dong}동 ${r.line}라인`, (r.floors || []).join('/'), `${(r.enclosures || []).join('/')} | ${r.floorRange} | ${(r.equipments || []).join('/')}`]);
+        const rackStr = [
+          (r.racks || []).join('/'),
+          (r.rackFloors && r.rackFloors.length > 0) ? `(${r.rackFloors.join(',')})` : ''
+        ].filter(Boolean).join(' ');
+        csvRows.push([`라인#${idx + 1}`, `[${r.carrier || 'LGU+'}] ${r.dong}동 ${r.line}라인`, `RACK:${rackStr} | ${(r.floors || []).join('/')}`, `${(r.enclosures || []).join('/')} | ${r.floorRange} | ${(r.equipments || []).join('/')}`]);
       });
 
       const csvContent = '\uFEFF' + csvRows
@@ -2868,6 +3010,19 @@
         f.addressDetail || ''
       ].filter(Boolean).join(' ');
 
+      const lineSummaryList = (data.lineRows || [])
+        .filter((r) => (r.dong || r.line || (r.racks && r.racks.length) || (r.floors && r.floors.length) || (r.enclosures && r.enclosures.length) || r.floorRange || (r.equipments && r.equipments.length)))
+        .map((r, idx) => {
+          const rackFloorsStr = (r.rackFloors || []).join(',');
+          const racksStr = (r.racks || []).join(',');
+          const rackPart = [rackFloorsStr, racksStr].filter(Boolean).join('/') || '-';
+          const hubPart = (r.floors || []).join(',') || '-';
+          const encPart = (r.enclosures || []).join(',') || '-';
+          const rangePart = r.floorRange || '-';
+          const equipPart = (r.equipments || []).join(',') || '-';
+          return `  ${idx + 1}. [${r.carrier || 'LGU+'}] ${r.dong || '-'}동 ${r.line || '-'}라인 | RACK(${rackPart}) | HUB/FDF(${hubPart}) | 함체(${encPart}) | 구간(${rangePart}) | 장비(${equipPart})`;
+        });
+
       const lines = [
         `[아파트 공사 현장실사 보고]`,
         `■ 아파트명: ${f.aptName || '-'} (${(flt.projectType || []).join('/') || '-'})`,
@@ -2880,6 +3035,8 @@
         `■ 인입코어: ${(flt.entryCoreMode || []).join('/') || '-'} / ${(flt.entryCoreCapacity || []).join('/') || '-'}`,
         `■ 메인RACK: ${(flt.mainRackSpec || []).join('/') || '-'} (${(flt.mainRackColor || []).join('/') || '-'})`,
         `■ 전원: ${(flt.powerSourceLocation || []).join('/') || '-'} / ${(flt.powerWireSpec || []).join('/') || '-'} / ${(flt.powerEquipType || []).join('/') || '-'} / ${(flt.powerPanelType || []).join('/') || '-'}`,
+        `■ 동/라인별 구성:`,
+        ...(lineSummaryList.length > 0 ? lineSummaryList : ['  - 입력된 동/라인 구성 없음']),
         `■ 비번/메모: ${f.doorPassword || '-'} / ${f.extraRemarks || '-'}`
       ];
 
@@ -2891,7 +3048,7 @@
       ta.select();
       try {
         document.execCommand('copy');
-        showToast('현장 실사 보고 요약이 클립보드에 복사되었습니다.');
+        showToast('동/라인 구성을 포함한 현장 실사 보고 요약이 클립보드에 복사되었습니다.');
       } catch {
         showToast('복사에 실패했습니다.', 'error');
       } finally {
