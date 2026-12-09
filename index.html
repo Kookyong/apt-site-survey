@@ -38,11 +38,22 @@
   </script>
 
   <style>
+    html, body {
+      overscroll-behavior-x: none; /* iOS Safari / Android Chrome 좌우 스와이프 뒤로가기 오작동 방지 */
+    }
     body {
+      min-height: 100vh;
+      min-height: 100dvh; /* 모바일/아이패드 주소창 높이 변화 대응 */
       background-color: #f1f5f9;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
       padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* 버튼/터치 요소 더블탭 확대 지연 제거 */
+    button, label, select, input {
+      touch-action: manipulation;
     }
 
     /* 모바일/태블릿 가로 스크롤 부드럽게 처리 */
@@ -64,6 +75,7 @@
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
+      touch-action: pan-x;
     }
     .drag-scroll-bar:active {
       cursor: grabbing;
@@ -74,6 +86,7 @@
       touch-action: pan-x pan-y pinch-zoom;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     .pen-canvas.allow-touch-draw {
       touch-action: none;
@@ -1776,21 +1789,26 @@
       renderPopoverBody();
       document.body.appendChild(popover);
 
-      // 모바일/태블릿/데스크톱 화면 경계 내 위치 자동 계산
+      // 모바일/태블릿/데스크톱 화면 경계 내 위치 자동 계산 (iOS/Android 가상 키보드 높이 반영)
+      const vv = window.visualViewport;
+      const vpWidth = vv ? vv.width : window.innerWidth;
+      const vpHeight = vv ? vv.height : window.innerHeight;
+      const vpOffsetTop = vv ? vv.offsetTop : 0;
+
       const rect = container.getBoundingClientRect();
       const popRect = popover.getBoundingClientRect();
       let left = rect.left;
       let top = rect.bottom + 4;
 
-      if (window.innerWidth < 640) {
-        popover.style.width = `${Math.min(340, window.innerWidth - 24)}px`;
-        left = Math.max(12, (window.innerWidth - popover.offsetWidth) / 2);
-      } else if (left + popRect.width > window.innerWidth - 12) {
-        left = Math.max(12, window.innerWidth - popRect.width - 12);
+      if (vpWidth < 640) {
+        popover.style.width = `${Math.min(340, vpWidth - 24)}px`;
+        left = Math.max(12, (vpWidth - popover.offsetWidth) / 2);
+      } else if (left + popRect.width > vpWidth - 12) {
+        left = Math.max(12, vpWidth - popRect.width - 12);
       }
 
-      if (top + popRect.height > window.innerHeight - 16) {
-        top = Math.max(16, rect.top - popRect.height - 4);
+      if (top + popRect.height > vpOffsetTop + vpHeight - 16) {
+        top = Math.max(vpOffsetTop + 12, rect.top - popRect.height - 4);
       }
 
       popover.style.left = `${left}px`;
@@ -2083,10 +2101,12 @@
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        if (currentPenMode === 'eraser') {
+        const isEraser = currentPenMode === 'eraser' || this.tempEraserActive;
+
+        if (isEraser) {
           ctx.globalCompositeOperation = 'destination-out';
           ctx.strokeStyle = 'rgba(0,0,0,1)';
-          ctx.lineWidth = Math.max(currentPenWidth * 6, 16);
+          ctx.lineWidth = Math.max(currentPenWidth * 6, 18);
         } else if (currentPenMode === 'highlighter') {
           ctx.globalCompositeOperation = 'source-over';
           ctx.strokeStyle = currentPenColor;
@@ -2162,7 +2182,19 @@
     }
 
     // =========================================================
-    // 초기화 (웹 / 안드로이드 / 아이패드 환경 자동 감지 및 최적화)
+    // 플랫폼 감지 (Android / iOS iPhone / iPadOS 데스크톱UA 포함)
+    // =========================================================
+    function detectDevicePlatform() {
+      const ua = navigator.userAgent || '';
+      const isIPadOS = (/iPad/i.test(ua)) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      const isIPhone = /iPhone|iPod/i.test(ua);
+      const isAndroid = /Android/i.test(ua);
+      const isTouchOnly = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+      return { isIPadOS, isIPhone, isAndroid, isTouchOnly, isMobileOrTablet: isIPadOS || isIPhone || isAndroid };
+    }
+
+    // =========================================================
+    // 초기화 (웹 / 안드로이드 / iOS / 아이패드 환경 자동 감지 및 최적화)
     // =========================================================
     function initDraggableScrollbars() {
       document.querySelectorAll('.drag-scroll-bar, .table-scroll-wrap').forEach((el) => {
@@ -2215,10 +2247,10 @@
       initFilterDropdowns();
       initDraggableScrollbars();
 
-      // 스타일러스(Apple Pencil / 갤럭시 S펜)가 없는 일반 스마트폰/태블릿 터치 환경 감지 시 손가락 필기 기본 허용
-      const isCoarsePointerOnly = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
-      const isMobileUA = /Android|iPhone/i.test(navigator.userAgent || '');
-      if (isMobileUA && isCoarsePointerOnly) {
+      const platform = detectDevicePlatform();
+
+      // 스타일러스(Apple Pencil / 갤럭시 S펜)가 없는 일반 스마트폰(Android/iPhone) 터치 환경 감지 시 손가락 필기 기본 허용
+      if ((platform.isAndroid || platform.isIPhone) && platform.isTouchOnly) {
         const touchChk = document.getElementById('allowTouchDrawChk');
         if (touchChk) {
           touchChk.checked = true;
@@ -2227,9 +2259,27 @@
         }
       }
 
+      // iOS / iPadOS에서 기본 camera capture 호환성 보정
+      if (platform.isIPhone || platform.isIPadOS) {
+        document.querySelectorAll('input[type="file"][capture]').forEach((inp) => {
+          inp.setAttribute('capture', 'environment');
+        });
+      }
+
       overlayPad = new ApplePencilPad('overlayPenCanvas', { onStrokeEnd: () => saveCurrentDraft() });
       sketchPad = new ApplePencilPad('sketchCanvas', { placeholderId: 'sketchPlaceholder', onStrokeEnd: () => saveCurrentDraft() });
       signaturePad = new ApplePencilPad('signatureCanvas', { placeholderId: 'sigPlaceholder', onStrokeEnd: () => saveCurrentDraft() });
+
+      // 갤럭시 S펜 사이드 버튼(buttons === 32 또는 eraser pointer) 누른 상태 지우개 자동 전환 지원
+      [overlayPad, sketchPad, signaturePad].forEach((pad) => {
+        if (!pad || !pad.canvas) return;
+        pad.canvas.addEventListener('pointerdown', (e) => {
+          pad.tempEraserActive = (e.pointerType === 'pen' && (e.buttons === 32 || e.button === 5));
+        }, true);
+        pad.canvas.addEventListener('pointerup', () => {
+          pad.tempEraserActive = false;
+        }, true);
+      });
 
       resizeAllCanvases(false);
       loadCurrentDraft();
@@ -2237,7 +2287,12 @@
       attachAutoSaveListeners();
 
       window.addEventListener('resize', () => resizeAllCanvases(true));
-      window.addEventListener('orientationchange', () => setTimeout(() => resizeAllCanvases(true), 200));
+      window.addEventListener('orientationchange', () => setTimeout(() => resizeAllCanvases(true), 250));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+          if (activeFilterPopover) closeFilterPopover();
+        });
+      }
 
       if (typeof Tesseract === 'undefined') {
         const badge = document.getElementById('ocrEngineBadge');
