@@ -329,10 +329,6 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호</label>
             <input type="password" id="gateLoginPwInput" value="1234" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') loginFromGate()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-sm font-semibold focus:outline-none focus:border-blue-600" />
           </div>
-          <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
-            초기 관리자 계정: <strong>admin</strong> / 비밀번호: <strong>1234</strong><br />
-            <span class="text-[11px] text-blue-700">(로그인 후 상단 [회원관리]에서 ID와 비밀번호를 자유롭게 수정할 수 있습니다.)</span>
-          </div>
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs">
             <span id="gateCloudStatusText" class="font-bold text-slate-700">클라우드 공유: 연결 확인 중...</span>
             <button type="button" onclick="openCloudConfigModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold transition">
@@ -1591,13 +1587,13 @@
 
         if (isConnected) {
           if (gateEl) {
-            gateEl.textContent = `클라우드 실시간 공유 연결됨 (${this.appId})`;
+            gateEl.textContent = '클라우드 실시간 공유 연결됨';
             gateEl.className = 'font-bold text-emerald-700';
           }
           if (dashLabel) dashLabel.textContent = '전직원 실시간 공유중';
           if (dashBtn) dashBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 text-xs sm:text-sm font-bold border border-emerald-400/50 transition';
           if (modalState) {
-            modalState.textContent = `✅ 전 직원 실시간 공유 활성화됨 (그룹: ${this.appId}) · 모든 직원의 회원가입 정보와 실사보고서가 실시간 동기화됩니다.`;
+            modalState.textContent = '✅ 전 직원 실시간 공유 활성화됨 · 모든 직원의 회원가입 정보와 실사보고서가 실시간 동기화됩니다.';
             modalState.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold';
           }
           if (historyBadge) {
