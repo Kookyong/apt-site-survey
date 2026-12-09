@@ -910,17 +910,18 @@
         </div>
 
         <div class="overflow-x-auto table-scroll-wrap rounded-lg">
-          <table class="excel-table min-w-[1000px]">
+          <table class="excel-table min-w-[1120px]">
             <colgroup>
-              <col style="width: 10%;" />
               <col style="width: 9%;" />
-              <col style="width: 9%;" />
-              <col style="width: 13%;" />
-              <col style="width: 14%;" />
+              <col style="width: 8%;" />
+              <col style="width: 8%;" />
               <col style="width: 12%;" />
-              <col style="width: 14%;" />
-              <col style="width: 14%;" />
-              <col class="no-print" style="width: 5%;" />
+              <col style="width: 13%;" />
+              <col style="width: 13%;" />
+              <col style="width: 11%;" />
+              <col style="width: 11%;" />
+              <col style="width: 11%;" />
+              <col class="no-print" style="width: 4%;" />
             </colgroup>
             <thead>
               <tr>
@@ -928,6 +929,7 @@
                 <th class="excel-th">동</th>
                 <th class="excel-th">라인</th>
                 <th class="excel-th">RACK</th>
+                <th class="excel-th">전원</th>
                 <th class="excel-th">HUB단자 / FDF함</th>
                 <th class="excel-th">함체 (중복선택)</th>
                 <th class="excel-th">구간 (층~층)</th>
@@ -1735,10 +1737,10 @@
 
     function createDefaultLineRows() {
       return [
-        { id: 'line_' + Date.now() + '_1', dong: '101', carrier: 'LGU+', line: '1-2', racks: ['1800랙'], rackFloors: ['1층'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬', '패치판넬(reg)'] },
-        { id: 'line_' + Date.now() + '_2', dong: '101', carrier: 'LGU+', line: '3-4', racks: ['1800랙'], rackFloors: ['1층'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬'] },
-        { id: 'line_' + Date.now() + '_3', dong: '102', carrier: 'LGU+', line: '1-2', racks: ['1800랙'], rackFloors: ['1층'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬', '패치판넬(reg)'] },
-        { id: 'line_' + Date.now() + '_4', dong: '', carrier: 'LGU+', line: '', racks: [], rackFloors: [], floors: [], enclosures: [], rangeStart: '', rangeEnd: '', floorRange: '', equipments: [] }
+        { id: 'line_' + Date.now() + '_1', dong: '101', carrier: 'LGU+', line: '1-2', racks: ['1800랙'], rackFloors: ['1층'], powerFloors: ['1층'], powerPanels: ['통합분전함'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬', '패치판넬(reg)'] },
+        { id: 'line_' + Date.now() + '_2', dong: '101', carrier: 'LGU+', line: '3-4', racks: ['1800랙'], rackFloors: ['1층'], powerFloors: ['1층'], powerPanels: ['분전함'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬'] },
+        { id: 'line_' + Date.now() + '_3', dong: '102', carrier: 'LGU+', line: '1-2', racks: ['1800랙'], rackFloors: ['1층'], powerFloors: ['1층'], powerPanels: ['통합분전함'], floors: ['1층', '2층', '3층', '4층'], enclosures: ['EPS', 'TPS'], rangeStart: '1층', rangeEnd: '10층', floorRange: '1층~10층', equipments: ['패치판넬', '패치판넬(reg)'] },
+        { id: 'line_' + Date.now() + '_4', dong: '', carrier: 'LGU+', line: '', racks: [], rackFloors: [], powerFloors: [], powerPanels: [], floors: [], enclosures: [], rangeStart: '', rangeEnd: '', floorRange: '', equipments: [] }
       ];
     }
 
@@ -1813,6 +1815,15 @@
           const rackFloorContainer = document.querySelector(`[data-filter-group="${rackFloorKey}"]`);
           if (rackFloorContainer) renderFilterTrigger(rackFloorContainer);
         }
+        if (Array.isArray(row.powerFloors)) {
+          row.powerFloors = row.powerFloors.filter((f) => validSet.has(f) || !/^\d+층$/.test(f));
+        }
+        const powerFloorKey = `linePowerFloors_${idx}`;
+        if (filterState[powerFloorKey]) {
+          filterState[powerFloorKey] = [...row.powerFloors];
+          const powerFloorContainer = document.querySelector(`[data-filter-group="${powerFloorKey}"]`);
+          if (powerFloorContainer) renderFilterTrigger(powerFloorContainer);
+        }
         if (Array.isArray(row.floors)) {
           row.floors = row.floors.filter((f) => validSet.has(f) || !/^\d+층$/.test(f));
         }
@@ -1876,6 +1887,7 @@
         group === 'resFloorStart' ||
         group === 'resFloorEnd' ||
         group.startsWith('lineRackFloors_') ||
+        group.startsWith('linePowerFloors_') ||
         group.startsWith('lineFloors_') ||
         group.startsWith('lineRangeStart_') ||
         group.startsWith('lineRangeEnd_')
@@ -1901,7 +1913,15 @@
         displayHtml = `<span class="text-xs text-slate-400 truncate">${escapeHtml(placeholder)}</span>`;
       } else {
         displayHtml = `<div class="flex flex-wrap gap-1 overflow-hidden">${selected
-          .map((item) => `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-600 text-white text-[11px] font-bold leading-tight">${escapeHtml(item)}</span>`)
+          .map((item) => {
+            let badgeColorClass = 'bg-blue-600 text-white';
+            if (group.startsWith('lineCarrier_')) {
+              const upper = String(item).trim().toUpperCase();
+              if (upper === 'KT') badgeColorClass = 'bg-red-600 text-white';
+              else if (upper === 'SKB') badgeColorClass = 'bg-orange-500 text-white';
+            }
+            return `<span class="inline-flex items-center px-1.5 py-0.5 rounded ${badgeColorClass} text-[11px] font-bold leading-tight">${escapeHtml(item)}</span>`;
+          })
           .join('')}</div>`;
       }
 
@@ -2031,13 +2051,17 @@
                 const rowIdx = parseInt(group.split('_')[1], 10);
                 if (lineRows[rowIdx]) lineRows[rowIdx].rackFloors = [...filterState[group]];
               }
+              if (group.startsWith('linePowerFloors_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].powerFloors = [...filterState[group]];
+              }
+              if (group.startsWith('linePowerPanels_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].powerPanels = [...filterState[group]];
+              }
               if (group.startsWith('lineFloors_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
                 if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...filterState[group]];
-              }
-              if (group.startsWith('lineRacks_')) {
-                const rowIdx = parseInt(group.split('_')[1], 10);
-                if (lineRows[rowIdx]) lineRows[rowIdx].racks = [...filterState[group]];
               }
               if (group.startsWith('lineEnclosures_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
@@ -2049,7 +2073,6 @@
               }
 
               renderFilterTrigger(container);
-              renderPopoverBody();
               saveCurrentDraft();
             }
           });
@@ -2061,17 +2084,25 @@
             e.stopPropagation();
             const allOpts = getOptionsForFilterGroup(container);
             filterState[group] = [...allOpts];
+            if (group.startsWith('lineRacks_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].racks = [...allOpts];
+            }
             if (group.startsWith('lineRackFloors_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
               if (lineRows[rowIdx]) lineRows[rowIdx].rackFloors = [...allOpts];
             }
+            if (group.startsWith('linePowerFloors_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].powerFloors = [...allOpts];
+            }
+            if (group.startsWith('linePowerPanels_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].powerPanels = [...allOpts];
+            }
             if (group.startsWith('lineFloors_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
               if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...allOpts];
-            }
-            if (group.startsWith('lineRacks_')) {
-              const rowIdx = parseInt(group.split('_')[1], 10);
-              if (lineRows[rowIdx]) lineRows[rowIdx].racks = [...allOpts];
             }
             if (group.startsWith('lineEnclosures_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
@@ -2097,22 +2128,25 @@
               const dongContainer = document.querySelector('[data-filter-group="addressDongEupMyeon"]');
               if (dongContainer) renderFilterTrigger(dongContainer);
             }
-            if (group.startsWith('lineCarrier_')) {
+            if (group.startsWith('lineRacks_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
-              if (lineRows[rowIdx]) lineRows[rowIdx].carrier = 'LGU+';
-              filterState[group] = ['LGU+'];
+              if (lineRows[rowIdx]) lineRows[rowIdx].racks = [];
             }
             if (group.startsWith('lineRackFloors_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
               if (lineRows[rowIdx]) lineRows[rowIdx].rackFloors = [];
             }
+            if (group.startsWith('linePowerFloors_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].powerFloors = [];
+            }
+            if (group.startsWith('linePowerPanels_')) {
+              const rowIdx = parseInt(group.split('_')[1], 10);
+              if (lineRows[rowIdx]) lineRows[rowIdx].powerPanels = [];
+            }
             if (group.startsWith('lineFloors_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
               if (lineRows[rowIdx]) lineRows[rowIdx].floors = [];
-            }
-            if (group.startsWith('lineRacks_')) {
-              const rowIdx = parseInt(group.split('_')[1], 10);
-              if (lineRows[rowIdx]) lineRows[rowIdx].racks = [];
             }
             if (group.startsWith('lineEnclosures_')) {
               const rowIdx = parseInt(group.split('_')[1], 10);
@@ -2174,17 +2208,25 @@
               const cur = new Set(filterState[group] || []);
               cur.add(newVal);
               filterState[group] = Array.from(cur);
+              if (group.startsWith('lineRacks_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].racks = [...filterState[group]];
+              }
               if (group.startsWith('lineRackFloors_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
                 if (lineRows[rowIdx]) lineRows[rowIdx].rackFloors = [...filterState[group]];
               }
+              if (group.startsWith('linePowerFloors_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].powerFloors = [...filterState[group]];
+              }
+              if (group.startsWith('linePowerPanels_')) {
+                const rowIdx = parseInt(group.split('_')[1], 10);
+                if (lineRows[rowIdx]) lineRows[rowIdx].powerPanels = [...filterState[group]];
+              }
               if (group.startsWith('lineFloors_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
                 if (lineRows[rowIdx]) lineRows[rowIdx].floors = [...filterState[group]];
-              }
-              if (group.startsWith('lineRacks_')) {
-                const rowIdx = parseInt(group.split('_')[1], 10);
-                if (lineRows[rowIdx]) lineRows[rowIdx].racks = [...filterState[group]];
               }
               if (group.startsWith('lineEnclosures_')) {
                 const rowIdx = parseInt(group.split('_')[1], 10);
@@ -2280,6 +2322,8 @@
         if (!row.carrier) row.carrier = 'LGU+';
         if (!Array.isArray(row.racks)) row.racks = [];
         if (!Array.isArray(row.rackFloors)) row.rackFloors = [];
+        if (!Array.isArray(row.powerFloors)) row.powerFloors = [];
+        if (!Array.isArray(row.powerPanels)) row.powerPanels = [];
         if (!Array.isArray(row.floors)) row.floors = [];
         if (!Array.isArray(row.enclosures)) row.enclosures = [];
         if (!Array.isArray(row.equipments)) row.equipments = [];
@@ -2293,6 +2337,8 @@
         const carrierGroup = `lineCarrier_${index}`;
         const rackGroup = `lineRacks_${index}`;
         const rackFloorGroup = `lineRackFloors_${index}`;
+        const powerFloorGroup = `linePowerFloors_${index}`;
+        const powerPanelGroup = `linePowerPanels_${index}`;
         const floorGroup = `lineFloors_${index}`;
         const encGroup = `lineEnclosures_${index}`;
         const startGroup = `lineRangeStart_${index}`;
@@ -2302,6 +2348,8 @@
         filterState[carrierGroup] = [row.carrier];
         filterState[rackGroup] = [...row.racks];
         filterState[rackFloorGroup] = [...row.rackFloors];
+        filterState[powerFloorGroup] = [...row.powerFloors];
+        filterState[powerPanelGroup] = [...row.powerPanels];
         filterState[floorGroup] = [...row.floors];
         filterState[encGroup] = [...row.enclosures];
         filterState[startGroup] = row.rangeStart ? [row.rangeStart] : [];
@@ -2329,6 +2377,12 @@
             <div class="space-y-1">
               <div class="filter-dropdown" data-filter-group="${rackFloorGroup}" data-mode="multi" data-allow-custom="true" data-placeholder="RACK 층수 (건물연동)"></div>
               <div class="filter-dropdown" data-filter-group="${rackGroup}" data-mode="multi" data-options="슬림랙,700랙,1200랙,1700슬림,1800랙,2000랙" data-allow-custom="true" data-placeholder="RACK 규격"></div>
+            </div>
+          </td>
+          <td>
+            <div class="space-y-1">
+              <div class="filter-dropdown" data-filter-group="${powerFloorGroup}" data-mode="multi" data-allow-custom="true" data-placeholder="전원 층 (건물연동)"></div>
+              <div class="filter-dropdown" data-filter-group="${powerPanelGroup}" data-mode="multi" data-options="분전함,통합분전함,계량기함,통합계량기함" data-allow-custom="true" data-placeholder="분전함 / 계량기함"></div>
             </div>
           </td>
           <td>
@@ -2384,6 +2438,8 @@
         line: '',
         racks: [],
         rackFloors: [],
+        powerFloors: [],
+        powerPanels: [],
         floors: [],
         enclosures: [],
         rangeStart: '',
@@ -3365,7 +3421,7 @@
 
       const filters = {};
       Object.keys(filterState).forEach((group) => {
-        if (!group.startsWith('lineCarrier_') && !group.startsWith('lineRacks_') && !group.startsWith('lineRackFloors_') && !group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
+        if (!group.startsWith('lineCarrier_') && !group.startsWith('lineRacks_') && !group.startsWith('lineRackFloors_') && !group.startsWith('linePowerFloors_') && !group.startsWith('linePowerPanels_') && !group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
           filters[group] = getFilterGroupValues(group);
         }
       });
@@ -3417,7 +3473,7 @@
 
       const savedFilters = data.filters || {};
       Object.keys(filterState).forEach((group) => {
-        if (!group.startsWith('lineCarrier_') && !group.startsWith('lineRacks_') && !group.startsWith('lineRackFloors_') && !group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
+        if (!group.startsWith('lineCarrier_') && !group.startsWith('lineRacks_') && !group.startsWith('lineRackFloors_') && !group.startsWith('linePowerFloors_') && !group.startsWith('linePowerPanels_') && !group.startsWith('lineFloors_') && !group.startsWith('lineEnclosures_') && !group.startsWith('lineRangeStart_') && !group.startsWith('lineRangeEnd_') && !group.startsWith('lineEquipments_')) {
           setFilterGroupValues(group, savedFilters[group] !== undefined ? savedFilters[group] : filterState[group]);
         }
       });
@@ -4219,7 +4275,7 @@
         ['메인RACK', `${(flt.mainRackSpec || []).join(',')} / ${(flt.mainRackColor || []).join(',')}`, '전원', `${(flt.powerSourceLocation || []).join(',')} / ${(flt.powerWireSpec || []).join(',')} / ${(flt.powerEquipType || []).join(',')} / ${(flt.powerPanelType || []).join(',')}`],
         [],
         ['[동/라인별 EPS·TPS 및 패치판넬 구성]'],
-        ['통신사', '동', '라인', 'RACK', 'HUB단자/FDF함', '함체', '구간', '패치판넬/장비']
+        ['통신사', '동', '라인', 'RACK', '전원', 'HUB단자/FDF함', '함체', '구간', '패치판넬/장비']
       ];
 
       data.lineRows.forEach((r) => {
@@ -4227,11 +4283,16 @@
           (r.racks || []).join(', '),
           (r.rackFloors && r.rackFloors.length > 0) ? `(${r.rackFloors.join(', ')})` : ''
         ].filter(Boolean).join(' ');
+        const powerStr = [
+          (r.powerFloors && r.powerFloors.length > 0) ? `[${r.powerFloors.join(', ')}]` : '',
+          (r.powerPanels || []).join(', ')
+        ].filter(Boolean).join(' ');
         rows.push([
           r.carrier || 'LGU+',
           r.dong || '',
           r.line || '',
           rackStr,
+          powerStr,
           (r.floors || []).join(', '),
           (r.enclosures || []).join(', '),
           r.floorRange || '',
@@ -4271,7 +4332,11 @@
           (r.racks || []).join('/'),
           (r.rackFloors && r.rackFloors.length > 0) ? `(${r.rackFloors.join(',')})` : ''
         ].filter(Boolean).join(' ');
-        csvRows.push([`라인#${idx + 1}`, `[${r.carrier || 'LGU+'}] ${r.dong}동 ${r.line}라인`, `RACK:${rackStr} | ${(r.floors || []).join('/')}`, `${(r.enclosures || []).join('/')} | ${r.floorRange} | ${(r.equipments || []).join('/')}`]);
+        const powerStr = [
+          (r.powerFloors && r.powerFloors.length > 0) ? `(${r.powerFloors.join(',')})` : '',
+          (r.powerPanels || []).join('/')
+        ].filter(Boolean).join(' ');
+        csvRows.push([`라인#${idx + 1}`, `[${r.carrier || 'LGU+'}] ${r.dong}동 ${r.line}라인`, `RACK:${rackStr} | 전원:${powerStr} | ${(r.floors || []).join('/')}`, `${(r.enclosures || []).join('/')} | ${r.floorRange} | ${(r.equipments || []).join('/')}`]);
       });
 
       const csvContent = '\uFEFF' + csvRows
@@ -4329,16 +4394,19 @@
       ].filter(Boolean).join(' ');
 
       const lineSummaryList = (data.lineRows || [])
-        .filter((r) => (r.dong || r.line || (r.racks && r.racks.length) || (r.floors && r.floors.length) || (r.enclosures && r.enclosures.length) || r.floorRange || (r.equipments && r.equipments.length)))
+        .filter((r) => (r.dong || r.line || (r.racks && r.racks.length) || (r.powerFloors && r.powerFloors.length) || (r.powerPanels && r.powerPanels.length) || (r.floors && r.floors.length) || (r.enclosures && r.enclosures.length) || r.floorRange || (r.equipments && r.equipments.length)))
         .map((r, idx) => {
           const rackFloorsStr = (r.rackFloors || []).join(',');
           const racksStr = (r.racks || []).join(',');
           const rackPart = [rackFloorsStr, racksStr].filter(Boolean).join('/') || '-';
+          const powerFloorsStr = (r.powerFloors || []).join(',');
+          const powerPanelsStr = (r.powerPanels || []).join(',');
+          const powerPart = [powerFloorsStr, powerPanelsStr].filter(Boolean).join('/') || '-';
           const hubPart = (r.floors || []).join(',') || '-';
           const encPart = (r.enclosures || []).join(',') || '-';
           const rangePart = r.floorRange || '-';
           const equipPart = (r.equipments || []).join(',') || '-';
-          return `  ${idx + 1}. [${r.carrier || 'LGU+'}] ${r.dong || '-'}동 ${r.line || '-'}라인 | RACK(${rackPart}) | HUB/FDF(${hubPart}) | 함체(${encPart}) | 구간(${rangePart}) | 장비(${equipPart})`;
+          return `  ${idx + 1}. [${r.carrier || 'LGU+'}] ${r.dong || '-'}동 ${r.line || '-'}라인 | RACK(${rackPart}) | 전원(${powerPart}) | HUB/FDF(${hubPart}) | 함체(${encPart}) | 구간(${rangePart}) | 장비(${equipPart})`;
         });
 
       const lines = [
